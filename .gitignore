@@ -35,6 +35,20 @@ bin/
 # fabric
 
 run/
+run-prod/
+
+# stonecutter (per-node build outputs; source under versions/*/src is generated, not checked in)
+versions/*/build/
+versions/*/.gradle/
+versions/*/src/
+.stonecutter-cache/
+
+# porting scratch (build logs / verification dumps, not part of the deliverable)
+build_*.log
+build_all.log
+*_entries_sorted.txt
+new_entries_sorted.txt
+baseline_entries_sorted.txt
 
 # java
 

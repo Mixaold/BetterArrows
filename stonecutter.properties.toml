@@ -1,0 +1,91 @@
+# Centralized + per-version properties (Stonecutter 0.9.x), pattern from
+# MINECRAFT - TestRig\poc\stonecutter.properties.toml / MINECRAFT - BetterMobParticles.
+mod.id = "betterarrows"
+mod.name = "Better Arrows"
+mod.version = "1.0"
+mod.group = "net.betterarrows"
+
+deps.fabric_loader = "0.19.3"
+
+# loom-back-compat: which Fabric Loom release drives BOTH the remap (obfuscated) and unobf
+# (unobfuscated) plugin variants. Both marker plugin ids are published from the same Loom
+# release, so one version number covers every node.
+loomx.loom_version = "1.17.21"
+
+# Node "1.21.1" covers Minecraft 1.21-1.21.1 (Cloth Config/Mod Menu both ship one build for this
+# range; 1.21.1 was a hotfix patch, no content/API change).
+["1.21.1"]
+mod.mc_compat = ">=1.21 <=1.21.1"
+mod.jar_suffix = "1.21-1.21.1"
+mod.java_version = "21"
+deps.fabric_api = "0.102.0+1.21"
+deps.cloth_config = "15.0.140"
+deps.modmenu = "11.0.4"
+
+# Node "1.21.3" covers Minecraft 1.21.2-1.21.3 (1.21.3 was a same-day hotfix on 1.21.2).
+["1.21.3"]
+mod.mc_compat = ">=1.21.2 <=1.21.3"
+mod.jar_suffix = "1.21.2-1.21.3"
+mod.java_version = "21"
+deps.fabric_api = "0.106.1+1.21.2"
+deps.cloth_config = "16.0.143"
+deps.modmenu = "12.0.1"
+
+# Node "1.21.4" is its own generation (mace changes, trial spawner tweaks, vault).
+# Exact version, NOT "~1.21.4": Fabric Loader reads "~1.21.4" as >=1.21.4 <1.22, i.e. it would load
+# this jar on 1.21.5-1.21.11 too (checked with fabric-loader 0.19.3's VersionPredicate, see
+# BetterMobParticles review-1.md finding 3). Same for 1.21.5.
+["1.21.4"]
+mod.mc_compat = "1.21.4"
+mod.jar_suffix = "1.21.4"
+mod.java_version = "21"
+deps.fabric_api = "0.119.4+1.21.4"
+deps.cloth_config = "17.0.144"
+deps.modmenu = "13.0.4"
+
+# Node "1.21.5" is its own generation (crafter, bogged, copper stuff).
+["1.21.5"]
+mod.mc_compat = "1.21.5"
+mod.jar_suffix = "1.21.5"
+mod.java_version = "21"
+deps.fabric_api = "0.128.2+1.21.5"
+deps.cloth_config = "18.0.145"
+deps.modmenu = "14.0.2"
+
+# Node "1.21.8" covers Minecraft 1.21.6-1.21.8 (1.21.6 content drop, 1.21.7-1.21.8 hotfixes).
+["1.21.8"]
+mod.mc_compat = ">=1.21.6 <=1.21.8"
+mod.jar_suffix = "1.21.6-1.21.8"
+mod.java_version = "21"
+deps.fabric_api = "0.128.2+1.21.6"
+deps.cloth_config = "19.0.147"
+deps.modmenu = "15.0.2"
+
+# Node "1.21.10" covers Minecraft 1.21.9-1.21.10 (1.21.9 content drop, 1.21.10 hotfix).
+["1.21.10"]
+mod.mc_compat = ">=1.21.9 <=1.21.10"
+mod.jar_suffix = "1.21.9-1.21.10"
+mod.java_version = "21"
+deps.fabric_api = "0.134.1+1.21.9"
+deps.cloth_config = "20.0.149"
+deps.modmenu = "16.0.1"
+
+# Node "1.21.11" is its own generation (last release before the 26.x renumbering).
+["1.21.11"]
+mod.mc_compat = "~1.21.11"
+mod.jar_suffix = "1.21.11"
+mod.java_version = "21"
+deps.fabric_api = "0.141.6+1.21.11"
+deps.cloth_config = "21.11.153"
+deps.modmenu = "17.0.0"
+
+# Node "26.2" - vcsVersion / active node. Unobfuscated, Java 25.
+# Fabric API 0.158.0+26.2 = what the original 26.2 release was built and shipped against, so the
+# declared floor (>=0.158.0) is as close to the original "*" as the playbook's >=floor rule allows.
+["26.2"]
+mod.mc_compat = "~26.2"
+mod.jar_suffix = "26.2"
+mod.java_version = "25"
+deps.fabric_api = "0.158.0+26.2"
+deps.cloth_config = "26.2.155"
+deps.modmenu = "20.0.2"
