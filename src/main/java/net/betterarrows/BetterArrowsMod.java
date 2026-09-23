@@ -1,15 +1,14 @@
 package net.betterarrows;
 
+import net.betterarrows.compat.Compat;
 import net.betterarrows.config.BetterArrowsConfig;
 import net.betterarrows.network.ArrowStuckPayload;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Block;
@@ -41,7 +40,7 @@ public class BetterArrowsMod implements ModInitializer {
 	 * be caught up. See {@link StuckArrowRecord}.
 	 */
 	public static final AttachmentType<List<StuckArrowRecord>> STUCK_ARROWS = AttachmentRegistry.createPersistent(
-			Identifier.fromNamespaceAndPath(MOD_ID, "stuck_arrows"), StuckArrowRecord.CODEC.listOf());
+			Compat.id(MOD_ID, "stuck_arrows"), StuckArrowRecord.CODEC.listOf());
 
 	/**
 	 * Blocks that already make their own noise when a projectile hits them - a bell rings, amethyst
@@ -49,7 +48,7 @@ public class BetterArrowsMod implements ModInitializer {
 	 * stays silent for them and leaves vanilla's own reaction alone.
 	 */
 	public static final TagKey<Block> NO_IMPACT_SOUND = TagKey.create(
-			Registries.BLOCK, Identifier.fromNamespaceAndPath(MOD_ID, "no_impact_sound"));
+			Registries.BLOCK, Compat.id(MOD_ID, "no_impact_sound"));
 	/**
 	 * Blocks an arrow skates across instead of biting into or bouncing off.
 	 *
@@ -60,7 +59,7 @@ public class BetterArrowsMod implements ModInitializer {
 	 * code.
 	 */
 	public static final TagKey<Block> ARROWS_SLIDE_ON = TagKey.create(
-			Registries.BLOCK, Identifier.fromNamespaceAndPath(MOD_ID, "arrows_slide_on"));
+			Registries.BLOCK, Compat.id(MOD_ID, "arrows_slide_on"));
 
 	private static final Set<String> LOGGED_ONCE = ConcurrentHashMap.newKeySet();
 
@@ -79,7 +78,7 @@ public class BetterArrowsMod implements ModInitializer {
 	public void onInitialize() {
 		BetterArrowsConfig.load();
 
-		PayloadTypeRegistry.clientboundPlay().register(ArrowStuckPayload.TYPE, ArrowStuckPayload.STREAM_CODEC);
+		Compat.playS2C().register(ArrowStuckPayload.TYPE, ArrowStuckPayload.STREAM_CODEC);
 
 		EntityTrackingEvents.START_TRACKING.register((entity, player) -> {
 			if (!(entity instanceof LivingEntity target)) {

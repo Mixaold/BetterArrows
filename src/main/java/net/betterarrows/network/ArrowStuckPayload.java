@@ -1,11 +1,16 @@
 package net.betterarrows.network;
 
 import net.betterarrows.BetterArrowsMod;
+import net.betterarrows.compat.Compat;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+//? if >=1.21.11 {
 import net.minecraft.resources.Identifier;
+//? } else {
+/*import net.minecraft.resources.ResourceLocation;
+*///? }
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -23,7 +28,11 @@ import net.minecraft.world.phys.Vec3;
 public record ArrowStuckPayload(
 		long hitId, int targetEntityId, Vec3 hitOffset, Vec3 hitDirection, float hitBodyYaw)
 		implements CustomPacketPayload {
-	public static final Identifier ID = Identifier.fromNamespaceAndPath(BetterArrowsMod.MOD_ID, "arrow_stuck");
+	//? if >=1.21.11 {
+	public static final Identifier ID = Compat.id(BetterArrowsMod.MOD_ID, "arrow_stuck");
+	//? } else {
+	/*public static final ResourceLocation ID = Compat.id(BetterArrowsMod.MOD_ID, "arrow_stuck");
+	*///? }
 	public static final Type<ArrowStuckPayload> TYPE = new Type<>(ID);
 
 	private static final StreamCodec<RegistryFriendlyByteBuf, Vec3> VEC3_STREAM_CODEC = StreamCodec.composite(
@@ -33,7 +42,7 @@ public record ArrowStuckPayload(
 			Vec3::new);
 
 	public static final StreamCodec<RegistryFriendlyByteBuf, ArrowStuckPayload> STREAM_CODEC = StreamCodec.composite(
-			ByteBufCodecs.LONG, ArrowStuckPayload::hitId,
+			Compat.LONG, ArrowStuckPayload::hitId,
 			ByteBufCodecs.VAR_INT, ArrowStuckPayload::targetEntityId,
 			VEC3_STREAM_CODEC, ArrowStuckPayload::hitOffset,
 			VEC3_STREAM_CODEC, ArrowStuckPayload::hitDirection,

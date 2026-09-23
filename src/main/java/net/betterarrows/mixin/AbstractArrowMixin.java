@@ -2,13 +2,18 @@ package net.betterarrows.mixin;
 
 import net.betterarrows.BetterArrowsMod;
 import net.betterarrows.StuckArrowRecord;
+import net.betterarrows.compat.Compat;
 import net.betterarrows.config.BetterArrowsConfig;
 import net.betterarrows.network.ArrowStuckPayload;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+//? if >=1.21.11 {
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+//? } else {
+/*import net.minecraft.world.entity.projectile.AbstractArrow;
+*///? }
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.EntityHitResult;
@@ -82,13 +87,40 @@ public abstract class AbstractArrowMixin {
 	 * <p>Narrow on purpose. This fires ONLY for invulnerability frames, so a shot genuinely
 	 * refused for another reason - a blocked shield, a creative-mode player, a mod cancelling the
 	 * damage - still deflects exactly as it always did.
+	 *
+	 * <p>Wraps {@code Entity#hurtOrSimulate} on every node except 1.21.1: that node's Fabric API
+	 * floor predates the 1.21.2 combat rework, and {@code AbstractArrow#onHitEntity} there calls
+	 * the plain {@code Entity#hurt(DamageSource, float)} instead - {@code hurtOrSimulate} does not
+	 * exist at all on 1.21.1's {@code Entity} (verified with {@code javap}: 1.21.1 has only
+	 * {@code hurt}; 1.21.3 onward, and 26.2, have {@code hurtOrSimulate} plus the newer
+	 * {@code hurtServer} split, and {@code onHitEntity} calls {@code hurtOrSimulate} on all of
+	 * them). Both wrapped methods share the same {@code (DamageSource, float): boolean} shape, so
+	 * only the {@code @At} target string differs between the two branches.
 	 */
+	//? if >=1.21.3 {
 	@WrapOperation(
 			method = "onHitEntity",
 			at = @At(
 					value = "INVOKE",
 					target = "Lnet/minecraft/world/entity/Entity;hurtOrSimulate(Lnet/minecraft/world/damagesource/DamageSource;F)Z"))
 	private boolean betterArrows$noInvulnerabilityBounce(
+			Entity target, DamageSource source, float damage, Operation<Boolean> original) {
+		return betterArrows$noInvulnerabilityBounce0(target, source, damage, original);
+	}
+	//? } else {
+	/*@WrapOperation(
+			method = "onHitEntity",
+			at = @At(
+					value = "INVOKE",
+					target = "Lnet/minecraft/world/entity/Entity;hurt(Lnet/minecraft/world/damagesource/DamageSource;F)Z"))
+	private boolean betterArrows$noInvulnerabilityBounce(
+			Entity target, DamageSource source, float damage, Operation<Boolean> original) {
+		return betterArrows$noInvulnerabilityBounce0(target, source, damage, original);
+	}
+	*///? }
+
+	@Unique
+	private boolean betterArrows$noInvulnerabilityBounce0(
 			Entity target, DamageSource source, float damage, Operation<Boolean> original) {
 		boolean hurt = original.call(target, source, damage);
 		if (hurt || !BetterArrowsConfig.get().stickThroughInvulnerability.enabled) {
@@ -99,7 +131,7 @@ public abstract class AbstractArrowMixin {
 		}
 		// invulnerableTime > 10 is exactly vanilla's own test for "still cooling down from the
 		// last hit"; anything else that refused the damage is none of our business.
-		if (living.invulnerableTime <= 10 || living.getItemBlockingWith() != null) {
+		if (living.invulnerableTime <= 10 || Compat.isBlocking(living)) {
 			return false;
 		}
 		return true;

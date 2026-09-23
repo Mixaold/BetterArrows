@@ -3,6 +3,7 @@ package net.betterarrows.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.betterarrows.BetterArrowsMod;
+import net.betterarrows.compat.Compat;
 import net.betterarrows.config.BetterArrowsConfig;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -10,7 +11,11 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.sounds.SoundEvent;
+//? if >=1.21.11 {
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+//? } else {
+/*import net.minecraft.world.entity.projectile.AbstractArrow;
+*///? }
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
@@ -93,21 +98,41 @@ public abstract class AbstractArrowImpactMixin {
 		Map<SoundType, float[]> map = new IdentityHashMap<>();
 		// Hard and ringing - an arrow skips off these readily, and leaves fast.
 		betterArrows$bounceGroup(map, 1.0F, 1.0F,
-				SoundType.STONE, SoundType.METAL, SoundType.IRON, SoundType.GLASS, SoundType.ANVIL,
+				SoundType.STONE, SoundType.GLASS, SoundType.ANVIL,
 				SoundType.NETHERITE_BLOCK, SoundType.ANCIENT_DEBRIS, SoundType.LODESTONE, SoundType.CHAIN,
 				SoundType.COPPER, SoundType.COPPER_BULB, SoundType.COPPER_GRATE, SoundType.LANTERN,
 				SoundType.AMETHYST, SoundType.AMETHYST_CLUSTER, SoundType.CALCITE, SoundType.TUFF,
 				SoundType.TUFF_BRICKS, SoundType.POLISHED_TUFF, SoundType.DEEPSLATE, SoundType.DEEPSLATE_BRICKS,
 				SoundType.DEEPSLATE_TILES, SoundType.POLISHED_DEEPSLATE, SoundType.BASALT, SoundType.NETHER_BRICKS,
 				SoundType.NETHERRACK, SoundType.BONE_BLOCK, SoundType.DRIPSTONE_BLOCK, SoundType.GILDED_BLACKSTONE,
-				SoundType.NETHER_ORE, SoundType.NETHER_GOLD_ORE, SoundType.SPAWNER, SoundType.VAULT,
+				SoundType.NETHER_ORE, SoundType.NETHER_GOLD_ORE, SoundType.VAULT,
 				SoundType.TRIAL_SPAWNER, SoundType.HEAVY_CORE);
+		// SoundType.IRON does not exist before the 1.21.5 node - verified with javap against every
+		// node's mapped SoundType class (absent 1.21.1-1.21.4, present 1.21.5 onward and 26.2).
+		//? if >=1.21.5 {
+		betterArrows$bounceGroup(map, 1.0F, 1.0F, SoundType.IRON);
+		//? }
+		// SoundType.SPAWNER does not exist on the 1.21.1 node (present from 1.21.3 onward) -
+		// verified with javap.
+		//? if >=1.21.3 {
+		betterArrows$bounceGroup(map, 1.0F, 1.0F, SoundType.SPAWNER);
+		//? }
 		// Wood gives a little - it bites, but a shallow enough shot still skips.
 		betterArrows$bounceGroup(map, 0.55F, 0.55F,
 				SoundType.WOOD, SoundType.BAMBOO_WOOD, SoundType.NETHER_WOOD, SoundType.CHERRY_WOOD,
 				SoundType.BAMBOO, SoundType.LADDER, SoundType.SCAFFOLDING, SoundType.STEM,
-				SoundType.HANGING_SIGN, SoundType.CHISELED_BOOKSHELF, SoundType.SHELF, SoundType.PACKED_MUD,
-				SoundType.MUD_BRICKS, SoundType.RESIN_BRICKS);
+				SoundType.HANGING_SIGN, SoundType.CHISELED_BOOKSHELF, SoundType.PACKED_MUD,
+				SoundType.MUD_BRICKS);
+		// SoundType.RESIN_BRICKS does not exist before the 1.21.4 node (absent 1.21.1/1.21.3,
+		// present 1.21.4 onward) - verified with javap.
+		//? if >=1.21.4 {
+		betterArrows$bounceGroup(map, 0.55F, 0.55F, SoundType.RESIN_BRICKS);
+		//? }
+		// SoundType.SHELF does not exist before the 1.21.10 node (absent 1.21.1-1.21.8, present
+		// 1.21.10 onward and 26.2) - verified with javap.
+		//? if >=1.21.10 {
+		betterArrows$bounceGroup(map, 0.55F, 0.55F, SoundType.SHELF);
+		//? }
 		// Loose ground - sand, gravel, dirt. Anything arriving with even a little downward bite is
 		// swallowed, so the window is a sliver: you have to be shooting nearly flat ALONG the surface
 		// for this to trigger at all. What does skip keeps most of its speed, though, precisely
@@ -248,7 +273,7 @@ public abstract class AbstractArrowImpactMixin {
 		Vec3 at = hitResult.getLocation();
 		// Nudged out along the face so the particles are not born inside the block, where they
 		// would be invisible.
-		Vec3 normal = hitResult.getDirection().getUnitVec3();
+		Vec3 normal = Compat.unitVec3(hitResult.getDirection());
 		Vec3 spawn = at.add(normal.scale(0.1));
 		level.sendParticles(
 				new BlockParticleOption(ParticleTypes.BLOCK, state),
@@ -289,7 +314,7 @@ public abstract class AbstractArrowImpactMixin {
 			return false;
 		}
 
-		Vec3 normal = hitResult.getDirection().getUnitVec3();
+		Vec3 normal = Compat.unitVec3(hitResult.getDirection());
 		double alongNormal = velocity.dot(normal);
 		if (alongNormal >= 0.0) {
 			// Travelling away from the face it supposedly hit - nothing to slide along.
@@ -321,7 +346,7 @@ public abstract class AbstractArrowImpactMixin {
 				// that is not ice.
 				self.setPos(hitResult.getLocation().add(normal.scale(BETTER_ARROWS$BOUNCE_CLEARANCE)));
 				self.setDeltaMovement(normal.scale(0.02).add(0.0, -0.05, 0.0));
-				self.needsSync = true;
+				Compat.markNeedsSync(self);
 				this.betterArrows$slides++;
 				return true;
 			}
@@ -336,7 +361,7 @@ public abstract class AbstractArrowImpactMixin {
 			// with nothing left to bounce with - all of it went into the hit.
 			self.setDeltaMovement(betterArrows$bounceOff(
 					velocity, normal, alongNormal, angleFromSurfaceDegrees, config.hardBounceKept));
-			self.needsSync = true;
+			Compat.markNeedsSync(self);
 			this.betterArrows$slides++;
 			betterArrows$playBounceEffects(self, state, hitResult, (float) (speed / 3.0));
 			return true;
@@ -374,7 +399,7 @@ public abstract class AbstractArrowImpactMixin {
 		self.setDeltaMovement(along);
 		// Same signal vanilla's own ProjectileDeflection raises: without it the client keeps
 		// predicting the arrow into the ice and the slide reads as a stutter.
-		self.needsSync = true;
+		Compat.markNeedsSync(self);
 		this.betterArrows$slides++;
 		this.betterArrows$lastSlideTick = self.tickCount;
 
@@ -421,7 +446,7 @@ public abstract class AbstractArrowImpactMixin {
 		}
 
 		Direction face = hitResult.getDirection();
-		Vec3 normal = face.getUnitVec3();
+		Vec3 normal = Compat.unitVec3(face);
 		double alongNormal = velocity.dot(normal);
 		if (alongNormal >= 0.0) {
 			// Travelling away from the face it supposedly hit - nothing sensible to reflect.
@@ -451,7 +476,7 @@ public abstract class AbstractArrowImpactMixin {
 		self.setDeltaMovement(reflected);
 		// Same signal vanilla's own ProjectileDeflection raises: push the corrected flight to
 		// clients instead of letting them keep predicting the arrow into the wall.
-		self.needsSync = true;
+		Compat.markNeedsSync(self);
 		this.betterArrows$bounces++;
 
 		betterArrows$playBounceEffects(self, state, hitResult, (float) (speed / 3.0));
