@@ -98,7 +98,7 @@ public abstract class AbstractArrowImpactMixin {
 		Map<SoundType, float[]> map = new IdentityHashMap<>();
 		// Hard and ringing - an arrow skips off these readily, and leaves fast.
 		betterArrows$bounceGroup(map, 1.0F, 1.0F,
-				SoundType.STONE, SoundType.GLASS, SoundType.ANVIL,
+				SoundType.STONE, SoundType.METAL, SoundType.GLASS, SoundType.ANVIL,
 				SoundType.NETHERITE_BLOCK, SoundType.ANCIENT_DEBRIS, SoundType.LODESTONE, SoundType.CHAIN,
 				SoundType.COPPER, SoundType.COPPER_BULB, SoundType.COPPER_GRATE, SoundType.LANTERN,
 				SoundType.AMETHYST, SoundType.AMETHYST_CLUSTER, SoundType.CALCITE, SoundType.TUFF,

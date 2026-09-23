@@ -41,24 +41,27 @@ public final class Compat {
 	*///? }
 
 	/**
-	 * {@code Entity#needsSync} (the flag {@code AbstractArrowImpactMixin} raises after a ricochet
-	 * or ice-slide bounce to force a client resync, "the same signal vanilla's own
-	 * ProjectileDeflection raises") does not exist before the 1.21.11 node - verified with
-	 * {@code javap} against every node's mapped {@code Entity} class: {@code needsSync} is present
-	 * only on 1.21.11 and 26.2. {@code Entity#hurtMarked} exists on every node (1.21.1 through
-	 * 26.2) and is vanilla's own long-standing "force a full position/velocity resync packet at the
-	 * end of this tick" flag - confirmed by bytecode: on the 1.21.11/26.2 jars,
-	 * {@code Entity#push(double,double,double)} sets {@code needsSync} at the exact bytecode offset
-	 * where the pre-1.21.11 jars set {@code hasImpulse}, i.e. {@code needsSync} is the newer, more
-	 * precisely-named flag for the same "resync me" purpose {@code hurtMarked} has always served -
-	 * not a different mechanism entirely. Both fields still exist independently on 1.21.11/26.2, so
-	 * this only changes which one <em>this mod</em> raises on the older nodes.
+	 * Raises the flag {@code AbstractArrowImpactMixin} sets after a ricochet or ice-slide bounce so
+	 * the corrected flight is pushed to clients - the same signal vanilla's own
+	 * {@code Projectile#deflect} raises.
+	 *
+	 * <p>It is one field under two names: {@code Entity#hasImpulse} up to the 1.21.10 node,
+	 * {@code Entity#needsSync} from 1.21.11 on. Verified with {@code javap -c}: {@code Projectile#deflect}
+	 * does {@code putfield hasImpulse} at offset 22 on 1.21.1 and 1.21.10 and {@code putfield needsSync}
+	 * at the same offset on 1.21.11 and 26.2, and {@code ServerEntity#sendChanges} reads
+	 * {@code hasImpulse} (1.21.1/1.21.10) or {@code needsSync} (1.21.11/26.2) at the same two sites and
+	 * clears it at the same place. {@code hasImpulse} does not exist on 1.21.11/26.2 and
+	 * {@code needsSync} does not exist before it.
+	 *
+	 * <p>NOT {@code hurtMarked}: that is a different flag (it exists on every node alongside the
+	 * other one) which makes {@code sendChanges} send an extra unconditional motion packet, and it is
+	 * not what vanilla's deflection raises.
 	 */
 	public static void markNeedsSync(Entity self) {
 		//? if >=1.21.11 {
 		self.needsSync = true;
 		//? } else {
-		/*self.hurtMarked = true;
+		/*self.hasImpulse = true;
 		*///? }
 	}
 
