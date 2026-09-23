@@ -46,6 +46,11 @@ dependencies {
     modImplementation("net.fabricmc:fabric-loader:$fabricLoader")
     modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApi")
 
+    // org.jspecify.annotations.Nullable (used in StuckArrowClientCache.java) resolves transitively
+    // on some nodes but not others - same "cannot find symbol" the Better Mob Particles port hit on
+    // its 1.21.10 node. Declared explicitly for every node rather than relying on transitive luck.
+    compileOnly("org.jspecify:jspecify:1.0.1")
+
     // Draws the settings screen. Required at runtime: without it there is no screen to open.
     modImplementation("me.shedaniel.cloth:cloth-config-fabric:$clothConfig") {
         exclude(group = "net.fabricmc.fabric-api")

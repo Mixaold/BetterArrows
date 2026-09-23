@@ -1,25 +1,36 @@
 package net.betterarrows.client;
 
 import net.betterarrows.BetterArrowsMod;
+//? if >=26.2 {
 import net.betterarrows.client.render.StuckArrowRenderLayer;
+//? }
 import net.betterarrows.network.ArrowStuckPayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+//? if >=26.2 {
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+//? }
 import net.minecraft.world.entity.LivingEntity;
 
 public class BetterArrowsModClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
+		// Render-layer registration (real stuck-arrow drawing) is 26.2-only for now - see
+		// StuckArrowRenderLayer and friends under client/render and client/mixin, deliberately not
+		// ported yet (phase 2: the rendering architecture changed several times across 1.21.x and
+		// needs its own pass). Everything else in this class (networking, cache lifecycle) is
+		// version-free and stays active on every node.
+		//? if >=26.2 {
 		LivingEntityRenderLayerRegistrationCallback.EVENT.register((entityType, entityRenderer, registrationHelper, context) ->
 				registerStuckArrowLayer(entityRenderer, registrationHelper, context));
+		//? }
 
 		ClientPlayNetworking.registerGlobalReceiver(ArrowStuckPayload.TYPE, (payload, context) ->
 				context.client().execute(() -> {
@@ -53,6 +64,7 @@ public class BetterArrowsModClient implements ClientModInitializer {
 		BetterArrowsMod.LOGGER.info("Better Arrows client initialized");
 	}
 
+	//? if >=26.2 {
 	// LivingEntityRenderer<?, ?, ?> arrives wildcard-captured; a generic helper method lets us
 	// recover a single consistent (S, M) pair to construct our layer against, via an unchecked
 	// cast - the same pattern needed anywhere a generic RenderLayer is attached across all mobs.
@@ -64,4 +76,5 @@ public class BetterArrowsModClient implements ClientModInitializer {
 		RenderLayerParent<S, M> renderer = (RenderLayerParent<S, M>) entityRenderer;
 		registrationHelper.register(new StuckArrowRenderLayer<>(renderer, context));
 	}
+	//? }
 }
