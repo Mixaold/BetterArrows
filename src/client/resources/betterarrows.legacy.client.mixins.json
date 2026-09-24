@@ -1,0 +1,12 @@
+{
+	"required": false,
+	"package": "net.betterarrows.client.legacymixin",
+	"compatibilityLevel": "${compat_level}",
+	"client": [
+		"AgeableHierarchicalModelAccessor",
+		"AgeableListModelAccessor",
+		"LlamaModelAccessor",
+		"RabbitModelAccessor",
+		"TurtleModelAccessor"
+	]
+}

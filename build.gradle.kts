@@ -89,9 +89,18 @@ tasks.withType<JavaCompile>().configureEach {
     options.release.set(javaRelease)
 }
 
+// Only the 1.21.1 node (Minecraft 1.21-1.21.1) predates Model#root(): the stuck-arrow walk needs
+// accessors into that version's model base classes (see client/render/LegacyModelRoots). They sit
+// in a mixin config of their own, shipped and declared only in that node's jar.
+val legacyModels = sc.current.version == "1.21.1"
+val legacyMixinConfig = "betterarrows.legacy.client.mixins.json"
+
 // Unlike Better Mob Particles, this mod ships mixins (both a common config and a client-only one)
 // on EVERY node - it has always relied on mixins, even in the original 26.2 release.
-tasks.processResources {
+// Both source sets: the client mixin configs live in src/client/resources and are processed by
+// processClientResources, not processResources - without this their ${compat_level} reached the
+// jar unexpanded.
+tasks.withType<ProcessResources>().configureEach {
     val props = mapOf(
         "id" to modId,
         "name" to modName,
@@ -105,8 +114,23 @@ tasks.processResources {
         "compat_level" to if (javaRelease >= 25) "JAVA_25" else "JAVA_21"
     )
     inputs.properties(props)
-    filesMatching("fabric.mod.json") { expand(props) }
+    inputs.property("legacy_models", legacyModels)
+    filesMatching("fabric.mod.json") {
+        expand(props)
+        if (legacyModels) {
+            // Declares the legacy config right after the common one. A line filter rather than a
+            // ${placeholder}: Loom parses the source fabric.mod.json, so it has to stay valid JSON.
+            filter { line ->
+                if (line.trim() == "\"betterarrows.mixins.json\",")
+                    "$line\n\t\t{\n\t\t\t\"config\": \"$legacyMixinConfig\",\n\t\t\t\"environment\": \"client\"\n\t\t},"
+                else line
+            }
+        }
+    }
     filesMatching("*.mixins.json") { expand(props) }
+    if (!legacyModels) {
+        exclude(legacyMixinConfig)
+    }
 }
 
 tasks.jar {

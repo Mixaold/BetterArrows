@@ -1,9 +1,7 @@
 package net.betterarrows.client;
 
 import net.betterarrows.BetterArrowsMod;
-//? if >=26.2 {
 import net.betterarrows.client.render.StuckArrowRenderLayer;
-//? }
 import net.betterarrows.network.ArrowStuckPayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
@@ -11,10 +9,14 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 //? if >=26.2 {
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
+//? } else {
+/*import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
+*///? }
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
+//? if >=1.21.3 {
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 //? }
 import net.minecraft.world.entity.LivingEntity;
@@ -22,15 +24,16 @@ import net.minecraft.world.entity.LivingEntity;
 public class BetterArrowsModClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
-		// Render-layer registration (real stuck-arrow drawing) is 26.2-only for now - see
-		// StuckArrowRenderLayer and friends under client/render and client/mixin, deliberately not
-		// ported yet (phase 2: the rendering architecture changed several times across 1.21.x and
-		// needs its own pass). Everything else in this class (networking, cache lifecycle) is
-		// version-free and stays active on every node.
 		//? if >=26.2 {
 		LivingEntityRenderLayerRegistrationCallback.EVENT.register((entityType, entityRenderer, registrationHelper, context) ->
 				registerStuckArrowLayer(entityRenderer, registrationHelper, context));
-		//? }
+		//? } else {
+		/*// The same callback under its pre-26.x name: every 1.21.x Fabric API floor (0.102.0 ...
+		// 0.141.6, javap) calls it LivingEntityFeatureRendererRegistrationCallback, after Yarn's
+		// "feature renderer"; same event, same four arguments.
+		LivingEntityFeatureRendererRegistrationCallback.EVENT.register((entityType, entityRenderer, registrationHelper, context) ->
+				registerStuckArrowLayer(entityRenderer, registrationHelper, context));
+		*///? }
 
 		ClientPlayNetworking.registerGlobalReceiver(ArrowStuckPayload.TYPE, (payload, context) ->
 				context.client().execute(() -> {
@@ -76,5 +79,27 @@ public class BetterArrowsModClient implements ClientModInitializer {
 		RenderLayerParent<S, M> renderer = (RenderLayerParent<S, M>) entityRenderer;
 		registrationHelper.register(new StuckArrowRenderLayer<>(renderer, context));
 	}
-	//? }
+	//? } elif >=1.21.3 {
+	/*// Same as on 26.2, under the callback's pre-26.x name.
+	private static <S extends LivingEntityRenderState, M extends EntityModel<S>> void registerStuckArrowLayer(
+			LivingEntityRenderer<?, ?, ?> entityRenderer,
+			LivingEntityFeatureRendererRegistrationCallback.RegistrationHelper registrationHelper,
+			EntityRendererProvider.Context context) {
+		@SuppressWarnings("unchecked")
+		RenderLayerParent<S, M> renderer = (RenderLayerParent<S, M>) entityRenderer;
+		registrationHelper.register(new StuckArrowRenderLayer<>(renderer, context));
+	}
+	*///? } else {
+	/*// 1.21.1: no render state yet, so the renderer is LivingEntityRenderer<T, M> on the live entity
+	// type (two type arguments) and the layer is built against a (T, M) pair instead - same
+	// wildcard-capture pattern otherwise.
+	private static <T extends LivingEntity, M extends EntityModel<T>> void registerStuckArrowLayer(
+			LivingEntityRenderer<?, ?> entityRenderer,
+			LivingEntityFeatureRendererRegistrationCallback.RegistrationHelper registrationHelper,
+			EntityRendererProvider.Context context) {
+		@SuppressWarnings("unchecked")
+		RenderLayerParent<T, M> renderer = (RenderLayerParent<T, M>) entityRenderer;
+		registrationHelper.register(new StuckArrowRenderLayer<>(renderer, context));
+	}
+	*///? }
 }

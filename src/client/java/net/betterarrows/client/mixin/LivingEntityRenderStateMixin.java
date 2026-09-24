@@ -2,13 +2,25 @@ package net.betterarrows.client.mixin;
 
 import net.betterarrows.client.StuckArrowClientCache;
 import net.betterarrows.client.state.StuckArrowsAccess;
+//? if >=1.21.3 {
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+//? } else {
+/*import net.minecraft.world.entity.LivingEntity;
+*///? }
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
 import java.util.List;
 
+// On 1.21 / 1.21.1 there are no render states: renderers and layers work on the live entity, so
+// the entity itself carries the list and the pass token (stamped at the start of
+// LivingEntityRenderer#render, see LivingEntityRendererExtractStateMixin). Same fields, same
+// semantics, one object per entity instead of one per extraction.
+//? if >=1.21.3 {
 @Mixin(LivingEntityRenderState.class)
+//? } else {
+/*@Mixin(LivingEntity.class)
+*///? }
 public abstract class LivingEntityRenderStateMixin implements StuckArrowsAccess {
 	@Unique
 	private List<StuckArrowClientCache.Entry> betterArrows$stuckArrows = List.of();

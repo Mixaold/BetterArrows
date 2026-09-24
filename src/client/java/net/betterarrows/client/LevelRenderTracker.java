@@ -18,7 +18,8 @@ import net.minecraft.world.phys.Vec3;
  * a resolution made there looks perfectly reasonable and is simply mirrored and wrong.
  *
  * <p>The bracket is {@code LevelRenderer#submitEntities}, fed by
- * {@code LevelRendererSubmitEntitiesMixin}. Fabric's {@code LevelRenderEvents.START_MAIN} /
+ * {@code LevelRendererSubmitEntitiesMixin} (before 1.21.9, where that method does not exist, the
+ * per-entity {@code LevelRenderer#renderEntity} - see that mixin). Fabric's {@code LevelRenderEvents.START_MAIN} /
  * {@code END_MAIN} are NOT usable for this: they fire inside {@code addMainPass}, the GPU draw
  * phase, which runs after {@code submitFeatures} - so they are always "closed" at the moment a
  * render layer is actually invoked.
@@ -59,6 +60,31 @@ public final class LevelRenderTracker {
 	public static Vec3 entitySubmitCameraPos() {
 		return entitySubmitCameraPos;
 	}
+	//? if <1.21.10 {
+	/*// Before 1.21.9 there is no frame render state: the camera position arrives as the three
+	// doubles LevelRenderer#renderEntity is called with, once per entity. Only re-allocated when it
+	// actually moved.
+	public static void setEntitySubmitCameraPos(double x, double y, double z) {
+		Vec3 current = entitySubmitCameraPos;
+		if (current.x != x || current.y != y || current.z != z) {
+			entitySubmitCameraPos = new Vec3(x, y, z);
+		}
+	}
+
+	// True for the pose stack the world pass hands LevelRenderer#renderEntity - the identity; see
+	// LevelRendererSubmitEntitiesMixin for why anything else is kept out of the bracket.
+	public static boolean isUntransformed(org.joml.Matrix4f pose) {
+		return isNear(pose.m00(), 1.0F) && isNear(pose.m11(), 1.0F) && isNear(pose.m22(), 1.0F) && isNear(pose.m33(), 1.0F)
+				&& isNear(pose.m01(), 0.0F) && isNear(pose.m02(), 0.0F) && isNear(pose.m03(), 0.0F)
+				&& isNear(pose.m10(), 0.0F) && isNear(pose.m12(), 0.0F) && isNear(pose.m13(), 0.0F)
+				&& isNear(pose.m20(), 0.0F) && isNear(pose.m21(), 0.0F) && isNear(pose.m23(), 0.0F)
+				&& isNear(pose.m30(), 0.0F) && isNear(pose.m31(), 0.0F) && isNear(pose.m32(), 0.0F);
+	}
+
+	private static boolean isNear(float value, float expected) {
+		return Math.abs(value - expected) <= 1.0E-5F;
+	}
+	*///? }
 
 	public static void beginLevelEntitySubmit() {
 		seenLevelEntitySubmit = true;

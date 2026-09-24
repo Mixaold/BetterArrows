@@ -4,7 +4,13 @@ import net.betterarrows.client.StuckArrowClientCache;
 import net.betterarrows.client.state.StuckArrowsAccess;
 import net.betterarrows.config.BetterArrowsConfig;
 import net.minecraft.client.renderer.entity.layers.ArrowLayer;
+//? if >=1.21.10 {
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+//? } elif >=1.21.3 {
+/*import net.minecraft.client.renderer.entity.state.PlayerRenderState;
+*///? } else {
+/*import net.minecraft.world.entity.LivingEntity;
+*///? }
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -18,13 +24,24 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * hit points, so without this the player wears every arrow twice: once where it actually hit, once
  * somewhere random. Vanilla is left to cover only the arrows this mod has no record of (shot
  * before the mod was installed, or by a server that doesn't have it), so nothing is ever lost.
+ *
+ * <p>{@code ArrowLayer#numStuck} takes what the layer is drawn from: an {@code AvatarRenderState}
+ * from 1.21.9, a {@code PlayerRenderState} on 1.21.2 - 1.21.8, and on 1.21 / 1.21.1 (no render
+ * states) the player entity itself - which is where the stuck-arrow list lives on that version
+ * (see {@code LivingEntityRenderStateMixin}).
  */
 @Mixin(ArrowLayer.class)
 public abstract class ArrowLayerMixin {
 	// require = 0: if a future Minecraft renames this, the worst case should be a player wearing
 	// their arrows twice, not a game that refuses to start.
 	@Inject(method = "numStuck", at = @At("RETURN"), cancellable = true, require = 0)
+	//? if >=1.21.10 {
 	private void betterArrows$dontDoubleDraw(AvatarRenderState state, CallbackInfoReturnable<Integer> cir) {
+	//? } elif >=1.21.3 {
+	/*private void betterArrows$dontDoubleDraw(PlayerRenderState state, CallbackInfoReturnable<Integer> cir) {
+	*///? } else {
+	/*private void betterArrows$dontDoubleDraw(LivingEntity state, CallbackInfoReturnable<Integer> cir) {
+	*///? }
 		if (!BetterArrowsConfig.get().stuckArrows.enabled) {
 			// Feature off - vanilla owns the arrows again, untouched.
 			return;
