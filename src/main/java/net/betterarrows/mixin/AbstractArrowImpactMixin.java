@@ -223,11 +223,20 @@ public abstract class AbstractArrowImpactMixin {
 	 * you notice standing next to the arrow, not an announcement, so the volume is replaced here -
 	 * and dropped entirely for blocks that make their own noise.
 	 */
+	// The target string names AbstractArrow's package, which moved at 1.21.11 (see the import above):
+	// a string is not rewritten by the import, and a stale one leaves Loom nothing to remap - the
+	// injection then fails when AbstractArrow loads. onHitBlock calls this.playSound on every node
+	// (javap -c: invokevirtual AbstractArrow.playSound(SoundEvent, float, float) on 1.21.1, 1.21.10,
+	// 1.21.11).
 	@WrapOperation(
 			method = "onHitBlock",
 			at = @At(
 					value = "INVOKE",
+					//? if >=1.21.11 {
 					target = "Lnet/minecraft/world/entity/projectile/arrow/AbstractArrow;playSound(Lnet/minecraft/sounds/SoundEvent;FF)V"))
+					//? } else {
+					/*target = "Lnet/minecraft/world/entity/projectile/AbstractArrow;playSound(Lnet/minecraft/sounds/SoundEvent;FF)V"))
+					*///? }
 	private void betterArrows$quieterImpactSound(
 			AbstractArrow self, SoundEvent sound, float volume, float pitch, Operation<Void> original) {
 		float chosen = this.betterArrows$impactSoundVolume;
