@@ -1,12 +1,14 @@
-# Port notes — Better Arrows, 1.21 … 1.21.11 + 26.2 (Phase 1)
+# Port notes — Better Arrows, 1.21 … 1.21.11 + 26.2
 
-Stonecutter multiversion port from the single-version 26.2 codebase. Phase 1 scope only: Stonecutter
-conversion, the **main (common/server)** source set compiling on every node, the **non-render**
-client source set compiling on every node, and a render-API map for phase 2 (the client stuck-arrow
-rendering itself — `StuckArrowRenderLayer` and the render mixins — is deliberately NOT ported here,
-per the task). This document is the record required by
-`MINECRAFT - TestRig\docs\porting-playbook.md` step 5: node → range, every version condition
-(file:line, what differs, verified how), version gaps, and open questions.
+Stonecutter multiversion port from the single-version 26.2 codebase. Phase 1 (commits `558f8ab` …
+`6d5126c`) converted the build and ported the common/server code; phase 2 (this revision, commits
+`8f9d5b7` onward) reviewed phase 1 and ported the stuck-arrow rendering. This is the record required
+by `MINECRAFT - TestRig\docs\porting-playbook.md` step 5. Runtime checks the rig must still make are in
+`docs/rig-test-plan.md`; the render API facts per node are in `docs/render-api-map.md` (read its
+"Phase 2 corrections" section first — two of its phase-1 claims were wrong).
+
+Nothing here was launched. Every claim below comes from `javap` on the jars Loom/Gradle resolved, from
+a bytecode audit of the built jars against every Minecraft version they claim, or from the compiler.
 
 ## Nodes → Minecraft range
 
@@ -21,139 +23,253 @@ per the task). This document is the record required by
 | `1.21.11` | `~1.21.11` | `0.141.6+1.21.11` | `21.11.153` | `17.0.0` | 21 |
 | `26.2` (vcsVersion / active) | `~26.2` | `0.158.0+26.2` | `26.2.155` | `20.0.2` | 25 |
 
-Same table shape and same values as the Better Mob Particles port (`MINECRAFT - BetterMobParticles\docs\port-notes.md`)
-— this is the same dependency matrix, re-verified only where this mod's own code depends on
-something BMP's didn't (the payload registry rename, the attachment API, `AbstractArrow`'s package).
-`1.21.4`/`1.21.5` are plain exact versions (`"1.21.4"`, not `"~1.21.4"`), matching BMP review 1's
-fix: Fabric Loader 0.19.3's `VersionPredicate` reads `~1.21.4` as `>=1.21.4 <1.22`, which would let
-that jar load on every later 1.21.x version too. `1.21.11`/`26.2` keep `~` since those only match
-their own version. `26.2`'s Fabric API floor (`0.158.0+26.2`) is what the original 26.2 release was
-built against, per the playbook's "26.2 keeps the original floor" rule.
+`1.21.4`/`1.21.5` are exact versions: Fabric Loader 0.19.3 reads `~1.21.4` as `>=1.21.4 <1.22`
+(BMP review 1, finding 3). `1.21.11`/`26.2` keep `~`, which only matches their own version.
 
-Mod Menu on 26.2 corrected to `20.0.2` (dependency-table.md flags the pre-port `gradle.properties`
-as pinning the stale `20.0.1`).
+Jars (`dist\`, copied from `versions/<node>/build/libs/`): `betterarrows-1.0+1.21-1.21.1.jar`,
+`betterarrows-1.0+1.21.2-1.21.3.jar`, `betterarrows-1.0+1.21.4.jar`, `betterarrows-1.0+1.21.5.jar`,
+`betterarrows-1.0+1.21.6-1.21.8.jar`, `betterarrows-1.0+1.21.9-1.21.10.jar`, `betterarrows-1.0+1.21.11.jar`,
+`betterarrows-1.0+26.2.jar`. All 8 nodes `build` (main + client) in one invocation.
 
-Jar naming (`versions/<node>/build/libs/`), all produced by the same build:
-`betterarrows-1.0+1.21-1.21.1.jar`, `betterarrows-1.0+1.21.2-1.21.3.jar`, `betterarrows-1.0+1.21.4.jar`,
-`betterarrows-1.0+1.21.5.jar`, `betterarrows-1.0+1.21.6-1.21.8.jar`, `betterarrows-1.0+1.21.9-1.21.10.jar`,
-`betterarrows-1.0+1.21.11.jar`, `betterarrows-1.0+26.2.jar`.
+Every built `fabric.mod.json` was read back: minecraft range as above, `java >=21` (26.2 `>=25`),
+`fabric-api >=<floor>`, `cloth-config *`; mixin configs `JAVA_21` (26.2 `JAVA_25`). Only the 1.21.1 jar
+contains and declares `betterarrows.legacy.client.mixins.json`.
 
-## Milestone A
+## Phase 1 review (phase 2, part a)
 
-The `26.2` node's jar entries match `MINECRAFT - TestRig\baseline\26.2\betterarrows.entries.txt`
-exactly (57/57 entries; the only difference in a raw `diff` was CRLF vs LF line endings in the
-baseline file, confirmed identical after normalizing). `fabric.mod.json` differs from the baseline
-only in `"fabric-api": ">=0.158.0"` (baseline `"*"`), the same floor-declaration policy BMP used.
-Both mixin configs (`betterarrows.mixins.json`, `betterarrows.client.mixins.json`) are now templated
-for `compatibilityLevel` via `processResources`, but resolve to the same `JAVA_25` value on 26.2 as
-the original hand-written file, so the 26.2 jar's mixin configs are byte-identical to the baseline.
+Severity: **Critical** = crash / won't load on a supported setup. **High** = visibly wrong behaviour.
+**Medium** = wrong in specific situations. **Low** = metadata/docs.
 
-## Version conditions / compat helpers
+| # | Sev | Finding | Fix |
+|---|---|---|---|
+| R1 | Critical | `AbstractArrowImpactMixin`'s `@WrapOperation` `@At(INVOKE)` target string still named `Lnet/minecraft/world/entity/projectile/arrow/AbstractArrow;playSound(...)` on every node. Phase 1 changed the import (the class moved at 1.21.11) but a target string is not touched by an import; before 1.21.11 Loom had no class of that name to remap it against and shipped it unresolved (the bytecode audit below showed `MISSING INVOKE ... x0` on all 11 pre-1.21.11 versions). With `defaultRequire: 1` the injection fails as `AbstractArrow` loads — every 1.21–1.21.10 jar would have crashed on the first arrow class load, on client and server. | Target string version-conditioned (`a63ebfe`). Now resolves on all 13 versions. |
+| R2 | Critical | The client mixin config shipped with a literal `"compatibilityLevel": "${compat_level}"` on every node, 26.2 included (phase 1 templated `src/client/resources/*.mixins.json` but only configured `processResources`, not `processClientResources`). Phase 1's "byte-identical to baseline" claim was wrong for this file: the baseline has `JAVA_25`. | `build.gradle.kts` templates every `ProcessResources` task. The 26.2 client config is now byte-identical to the baseline again. |
+| R3 | High | `SoundType.METAL` was dropped from the hard bounce group on every node, 26.2 included, when `IRON`/`SPAWNER` were split out into conditional calls. METAL exists on all 8 nodes (javap), so iron/gold/diamond blocks etc. lost their ricochet (fell back to the default `{0.5, 0.5}`). | Restored (`8f9d5b7`). The 26.2 bounce table now references the same 70 `SoundType` constants as the baseline, in the same groups (bytecode). |
+| R4 | Medium | `Compat.markNeedsSync` set `Entity#hurtMarked` before 1.21.11. That is a different flag (an extra unconditional motion packet). The flag vanilla's deflection raises is `hasImpulse`, which 1.21.11 renamed to `needsSync`: `Projectile#deflect` does `putfield hasImpulse` at offset 22 on 1.21.1/1.21.10 and `putfield needsSync` at the same offset on 1.21.11/26.2; `ServerEntity#sendChanges` reads the same field at the same two sites and clears it at the same place; `hasImpulse` is absent from 1.21.11/26.2 and `needsSync` absent before. | `hasImpulse` on `<1.21.11` (`8f9d5b7`). |
+| R5 | Low | `render-api-map.md`: the layer-registration callback is called `LivingEntityFeatureRendererRegistrationCallback` on every 1.21.x floor (0.102.0 … 0.141.6) — only 26.2's floor has `LivingEntityRenderLayerRegistrationCallback`. And `entityCutout` did not vanish on 1.21.11, it moved to `RenderTypes.entityCutout(Identifier)`. | Corrected in that file. |
 
-All boundaries below were found by the compiler (a real "cannot find symbol"/"package does not
-exist" from `javac`) and then pinned down precisely with `javap -p` (and `-c` where the exact
-bytecode offset mattered) against each node's actual mapped Minecraft/Fabric API jar under
-`%USERPROFILE%\.gradle\caches\fabric-loom\` and the module jars nested inside each node's
-`fabric-api-<version>.jar` under `META-INF/jars/`. None were guessed from training-data memory of
-post-1.21.6/26.x APIs, per the playbook's rule 3. Every entry below is a same-behavior alternate
-implementation, not a lost feature — see "Version gaps" for why this port has none of the
-"substitute a stand-in" kind.
+Checked and OK (evidence):
+- **`hurt` vs `hurtOrSimulate`**: `AbstractArrow#onHitEntity` invokes `Entity.hurt(DamageSource,F)Z` at offset 301 on 1.21.1
+  and `Entity.hurtOrSimulate` at 301 on 1.21.3 and 1.21.10; the built jars' targets resolve on 1.21
+  (`method_5643`) and on 1.21.2 (`method_64420`) as well. The HEAD+RETURN capture is unchanged:
+  HEAD stashes `getArrowCount()`, RETURN commits only if it went up (26.2 bytecode identical apart from
+  the wrapper/helper split). The count path (`getArrowCount`/`setArrowCount` at 347/352, after the
+  `isClientSide`/`getPierceLevel` check at 330/337) is the same on every node.
+- **`isBlocking()` on 1.21.1**: its bytecode is exactly `getItemBlockingWith() != null` on 1.21.3
+  (isUsingItem, non-empty use item, `UseAnim.BLOCK`, `getUseDuration - useItemRemaining >= 5`).
+- **`AbstractArrow` package**: `projectile/` up to 1.21.10, `projectile/arrow/` from 1.21.11 (see R1 for
+  the string it missed).
+- **`SoundType` table**: `IRON` from 1.21.5, `SPAWNER` from 1.21.3 (also in 1.21.2, audit), `RESIN_BRICKS`
+  from 1.21.4, `SHELF` from 1.21.10 (also in 1.21.9, audit); nothing else conditional; nothing that exists
+  on a version is left out (after R3).
+- **Payload/codec/attachment**: `VAR_LONG` on 1.21.1 only; `canSend` guards untouched; the attachment
+  methods (`getAttachedOrElse`/`setAttached`/`removeAttached`) are `AttachmentTarget` defaults that Fabric
+  API injects into `Entity` — present in every floor, 0.102.0 … 0.158.0.
+- **Ranges inside nodes**: see "Boundary check inside node ranges" — every jar resolves against every
+  Minecraft version it claims.
 
-| # | File:line | What differs | Which versions | How verified |
+## Rendering (phase 2, part b)
+
+### Structure
+- `client/render/StuckArrowCore` — ALL the placement math, version-free: resolve once and freeze in the
+  anchor bone's space, `EMF_` anchor logic, `DEPTH_PENALTY`, ray-enter from outside / slab walk inside,
+  quaternion from the flight direction, yaw-delta compensation, scale neutralisation with the
+  div-by-zero guard, the early-exit tree walk, the per-extraction duplicate guard, the 4-per-frame
+  resolve cap, the 120-attempt give-up (in `StuckArrowClientCache`), NaN guards, both debug log lines.
+  Moved verbatim from the 26.2 `StuckArrowRenderLayer`: `scoreCube`, both ray functions, `clamp`,
+  `depth`, `isUsable`, `safeInverse`, `lastSegment`, `isInjectedNode` are bytecode-identical to the
+  26.2 originals after constant-pool normalisation; `resolve`/`searchCubes`/`renderMatching`/
+  `renderArrow` differ only by instance→static slot shifts and by taking position/body yaw/head yaw/
+  pass token as parameters instead of reading the render state, plus two small interfaces:
+  `ModelRoots` (which parts the model draws, under which pre-transform) and `ArrowDrawer` (how one
+  arrow model is drawn at the prepared pose).
+- `client/render/StuckArrowRenderLayer` — the per-generation adapter (one class per branch).
+- `client/render/LegacyModelRoots` + `client/legacymixin/*Accessor` — 1.21.1 node only.
+- `StuckArrowClientCache#describeForDiagnostics()` — test instrumentation, all nodes, called by nothing
+  in the mod. The rig probes by reflection, and the cache's per-target entries sit behind
+  `HashMap$Values`/iterator classes that module encapsulation keeps closed to `setAccessible`, so
+  without it the rig could only count targets. Format in `docs/rig-test-plan.md` §1.
+
+### Per generation
+
+| Generation | Nodes | Layer entry / data | Model roots | Arrow drawn with | World-entity bracket | Vanilla stuck arrows |
+|---|---|---|---|---|---|---|
+| 4 | 26.2 | `submit(PoseStack, SubmitNodeCollector, int, S, ...)`, render state | `singleRoot(model.root())` | `submitModel(..., Identifier texture, ...)` — the original call | `submitEntities` HEAD/RETURN | `numStuck(AvatarRenderState)` |
+| 3 | 1.21.10, 1.21.11 | same | same | `submitModel(..., arrowModel.renderType(texture), ...)` — exactly what 26.2's texture overload does (`javap -c OrderedSubmitNodeCollector`: default method → `model.renderType(texture)` → RenderType overload, same other args) | `submitEntities` (package `state`, not `state.level`) | `numStuck(AvatarRenderState)` |
+| 2 | 1.21.3, 1.21.4, 1.21.5, 1.21.8 | `render(PoseStack, MultiBufferSource, int, S, ...)`, render state | same | `arrowModel.setupAnim(state)` + `renderToBuffer(pose, buffers.getBuffer(arrowModel.renderType(texture)), light, NO_OVERLAY)` — what 26.2's `ModelFeatureRenderer#prepareModel` does with a submitted model (javap: `setupAnim` then `renderToBuffer`, untinted). A glowing entity's outline comes from the `MultiBufferSource` it is drawn into (vanilla hands the entity an `OutlineBufferSource`), which is what `state.outlineColor` does on 26.2 | `renderEntity` HEAD/RETURN (see below) | `numStuck(PlayerRenderState)` |
+| 1 | 1.21.1 (runs on 1.21) | `render(PoseStack, MultiBufferSource, int, T entity, 6 floats)`, live entity; list + pass token live on the entity | `LegacyModelRoots` | the arrow entity renderer with a dummy `Arrow` (yRot 90, xRot 0), as vanilla's own 1.21.1 `ArrowLayer` does — no hitbox/shadow/fire (renderer called directly, not via the dispatcher) | `renderEntity` HEAD/RETURN | `numStuck(LivingEntity)` on the entity |
+
+Texture: always the plain arrow texture, as in the original (it never distinguished tipped/spectral).
+The arrow model's render type is `RenderType.entityCutout` on 1.21.2–1.21.10, `RenderTypes.entityCutout`
+on 1.21.11 and `RenderTypes.entityCutoutCull` on 26.2 (javap of each `ArrowModel` constructor's lambda) —
+in every case the type vanilla draws flying arrows with; 1.21.1's `ArrowRenderer` uses
+`RenderType.entityCutout` too.
+
+**1.21.1 arrow geometry = `ArrowModel`.** 1.21.1's `ArrowRenderer#render` applies `Y(yRot - 90)`, `Z(xRot)`,
+then `X(45°)`, `scale(0.05625)` (= 0.9/16), `translate(-4,0,0)` and draws the 16×4 cross quads and the
+4×4 back quad at x = -7 (-11 px after the translate). 1.21.2's `ArrowModel` is that geometry as a model
+(cross box x −12…4, back at −11 scaled 0.8, π/4 rotations, whole mesh scaled 0.9). With yRot 90 / xRot 0
+both leading rotations are the identity, so the drawn arrow is the bare geometry with +X along the
+flight direction — what every other branch draws. The dummy is created once per level, held weakly,
+never ticked (no shake).
+
+**1.21.1 model roots.** 1.21.1 has no `Model#root()`; each base class stores and draws its parts its own
+way, often under its own baby transform. `LegacyModelRoots` reproduces, per base class, what its
+`renderToBuffer` does before `ModelPart#render` (every constant from `javap -c`): `HierarchicalModel`
+(root, nothing else; also `Colorable*`), `AgeableHierarchicalModel` (young: `scale(youngScaleFactor)`,
+`translate(0, bodyYOffset/16, 0)`), `CamelModel` (young: `scale(0.45)`, `translate(0, 1.834375, 0)`),
+`AgeableListModel` (young: head list under `scale(1.5/babyHeadScale)` if `scaleHead` then
+`translate(0, babyYHeadOffset/16, babyZHeadOffset/16)`, body list under `scale(1/babyBodyScale)` then
+`translate(0, bodyYOffset/16, 0)`; `TurtleModel` wraps everything in `translate(0, -0.08, 0)` while the egg
+belly shows), `ListModel` (parts in order), `LlamaModel` and `RabbitModel` (their own part lists and
+baby — for the rabbit also adult — transforms). This covers the model of every vanilla living entity
+drawn by a `LivingEntityRenderer` on 1.21.1 (enumerated from `javap` of `net/minecraft/client/model`).
+Part names: the walk needs a stable path per part and uses the path depth for `DEPTH_PENALTY`; top-level
+parts carry no names on 1.21.1, so humanoid/player parts get the names 1.21.2 gave them, overlays under
+their base part (`/head/hat`, `/body/jacket`, `/left_arm/left_sleeve`, …; javap of 1.21.3's
+`HumanoidModel`/`PlayerModel` constructors: `hat = head.getChild("hat")` etc.) — so the inflated hat
+shell loses to the head bone exactly as on later versions (G25). Llama/rabbit parts get their layer
+names; anything else is `/#<n>` in drawing order.
+
+**1.21.1 body yaw.** Nothing hands the layer the body yaw the renderer rotated the model by, so it is
+recomputed exactly as `LivingEntityRenderer#render` does (javap offsets 40–190: lerped `yBodyRot`, or on
+a living mount the head yaw clamped to ±85° of the mount's body plus a fifth of the excess past 50°) —
+the same value later versions store as `LivingEntityRenderState#bodyRot` (`solveBodyRot`). Position:
+`lerp(partialTick, xOld, getX())`, as `LevelRenderer#renderEntity` does.
+
+### The GUI-pose bracket (G17) per generation — proof
+- **1.21.9+ (1.21.10, 1.21.11, 26.2)**: `LevelRenderer#submitEntities(PoseStack, LevelRenderState,
+  SubmitNodeCollector)`, unchanged from 26.2. It is the only caller of `EntityRenderDispatcher#submit`
+  in `LevelRenderer` (1.21.10/1.21.11: called from the main-pass lambda `method_62214` with a fresh
+  `PoseStack`; 26.2: from `submitFeatures`). Camera from `levelRenderState.cameraRenderState.pos`
+  (fields exist on 1.21.10/1.21.11, package `state`).
+- **Before 1.21.9** there is no `submitEntities`. Entities are drawn immediately, one
+  `private renderEntity(Entity, double camX, double camY, double camZ, float, PoseStack,
+  MultiBufferSource)` per entity — the only caller of `EntityRenderDispatcher#render` in
+  `LevelRenderer`: 1.21.1 from `renderLevel` (offset 1074), 1.21.2–1.21.8 from `renderEntities`
+  (offset 218), identical descriptor on all five nodes (and on 1.21, 1.21.2, 1.21.6, 1.21.7: audit).
+  `renderEntity` draws the entity at `lerp(xOld, getX()) - camX`, so its three doubles are the camera
+  the pose is built around — used as `entitySubmitCameraPos`. The inventory preview reaches the entity
+  renderer through `EntityRenderDispatcher` directly, never through `renderEntity`.
+- **Why not Fabric's world render events**: the playbook trap (G17) is about `START_MAIN`/`END_MAIN`; the
+  old `WorldRenderEvents.BEFORE/AFTER_ENTITIES` would bracket the same loop on 1.21.1–1.21.8 but the
+  mixin gives the exact per-entity call and the camera, and needs no API that a floor may lack (the
+  1.21.10 floor has neither event family).
+- **Untransformed-pose check (1.21.1–1.21.8 only)**: the world pass hands `renderEntity` a fresh
+  `PoseStack` that nothing transforms on the way (javap: 1.21.1 `new PoseStack` at 728 → `aload 24` at
+  1070 with no use in between; 1.21.2–1.21.8 `new PoseStack` in `method_62214` → `renderEntities` →
+  `aload_1` passed straight to `renderEntity`, no other use). The view rotation is in RenderSystem's
+  model-view matrix. A pass that calls this private method with a view transform baked into the pose
+  stack (a shader mod's shadow pass calls it through an invoker) would otherwise open the bracket and
+  freeze a rotated resolution; such a call keeps it closed and does not count as "seen", so fail-open
+  still applies if every call looks like that. 1.21.9+ is left exactly as 26.2.
+- Fail-open and `require = 0` on both injections, on every node, as in the original.
+
+### Mixin target audit (built jars vs Minecraft jars)
+Loom 1.17 writes intermediary names straight into the mixin annotations (no refmap), so the built jars
+themselves were audited (scratch tool `BaMixinAudit.java`, java.lang.classfile): for every mixin in
+every config the jar declares — target class present; each `method` selector resolves (with overload
+count); each `@At(INVOKE)` target occurs in the target method's bytecode; `@Inject` handler parameters
+match the target descriptor; each `@Accessor` field exists with the accessor's type; each `@Invoker`
+method exists. Run against the Minecraft jar of **every version each jar claims**: 1.21, 1.21.1, 1.21.2,
+1.21.3, 1.21.4, 1.21.5, 1.21.6, 1.21.7, 1.21.8, 1.21.9, 1.21.10, 1.21.11 (rig cache
+`client-intermediary.jar`) and 26.2 (Loom's deobf jars). **0 problems on all 13** (before R1: 1 on each
+pre-1.21.11 version).
+
+| Mixin | Member | 1.21 / 1.21.1 | 1.21.2 – 1.21.8 | 1.21.9 – 1.21.11 | 26.2 |
+|---|---|---|---|---|---|
+| AbstractArrowImpactMixin | `@Inject onHitBlock` HEAD / RETURN | `method_24920(class_3965)` | same | same | `onHitBlock(BlockHitResult)` |
+| | `@WrapOperation onHitBlock` → INVOKE `playSound(SoundEvent,FF)` | `class_1665.method_5783` ×1 | same | same | `AbstractArrow.playSound` ×1 |
+| AbstractArrowMixin | `@WrapOperation onHitEntity` → INVOKE | `class_1297.method_5643` (`hurt`) ×1 | `method_64420` (`hurtOrSimulate`) ×1 | same | `Entity.hurtOrSimulate` ×1 |
+| | `@Inject onHitEntity` HEAD / RETURN | `method_7454(class_3966)` | same | same | `onHitEntity` |
+| LivingEntityArrowCountMixin | `@Inject setArrowCount` HEAD | `class_1309.method_6097(I)` | same | same | `setArrowCount(I)` |
+| ArrowLayerMixin (require 0) | `@Inject numStuck` RETURN | `class_973.method_22134(class_1309)` | `method_22134(class_10055 PlayerRenderState)` | `method_22134(class_10055 AvatarRenderState)` | `numStuck(AvatarRenderState)` |
+| LevelRendererSubmitEntitiesMixin (require 0) | HEAD / RETURN | `class_761.method_22977(class_1297,DDDF,class_4587,class_4597)` renderEntity | same | `method_72916(class_4587,class_11658,class_11659)` submitEntities | `submitEntities` |
+| LivingEntityRenderStateMixin | `@Mixin` target | `class_1309` LivingEntity | `class_10042` LivingEntityRenderState | same | `LivingEntityRenderState` |
+| LivingEntityRendererExtractStateMixin | `@Inject` HEAD | `class_922.method_4054(class_1309,FF,class_4587,class_4597,I)` render | `method_62355(class_1309,class_10042,F)` extractRenderState | same | `extractRenderState` |
+| ModelPartAccessor | `cubes` / `children` | `class_630.field_3663` / `field_3661` | same | same | same names |
+| AgeableListModelAccessor (1.21.1 only) | 2 invokers, 6 fields | `class_4592`: `method_22946`/`method_22948`, `field_20915…20920` | — | — | — |
+| AgeableHierarchicalModelAccessor | 2 fields | `class_8184.field_42875/42876` | — | — | — |
+| LlamaModelAccessor / RabbitModelAccessor / TurtleModelAccessor | 8 / 12 / 1 fields | `class_578` / `class_596` / `class_614` | — | — | — |
+
+(`class_10055` is one intermediary class whose Mojang name changed from `PlayerRenderState` to
+`AvatarRenderState` at 1.21.9.) Per-version raw output: scratchpad `audit\<node>_on_<mc>.txt`.
+
+### Boundary check inside node ranges
+Scratch tool `BaRefCheck.java` (RefCheck from the BMP review, extended to include mixin classes, whose
+bodies are merged into Minecraft classes): every `net/minecraft/*` and `net/fabricmc/fabric/*` class,
+field and method each jar references, plus inherited abstract methods, resolved against each Minecraft
+version the jar claims + the node's Fabric API floor. Result on all 13 (jar, version) pairs: the only
+unresolved references are `LivingEntity.getAttachedOrElse/setAttached/removeAttached` — present in the
+26.2 baseline too, they are `AttachmentTarget` default methods Fabric API injects into `Entity` at
+runtime, and every floor's `fabric-data-attachment-api-v1` has them and declares the injection. So the
+1.21.1 jar links on **1.21**, the 1.21.3 jar on **1.21.2**, the 1.21.8 jar on **1.21.6/1.21.7**, the
+1.21.10 jar on **1.21.9** — as far as linkage can show.
+
+## Version conditions (every `//?` in the tree)
+
+| # | File | What differs | Versions | Verified |
 |---|---|---|---|---|
-| 1 | `compat/Compat.java` (`Compat.id`) | `net.minecraft.resources.ResourceLocation` renamed to `net.minecraft.resources.Identifier` | `>=1.21.11` has `Identifier`; `<1.21.11` has `ResourceLocation` | `jar tf` + `javap -p` on every node's mapped `minecraft-common.jar`: `ResourceLocation.class` present 1.21.1–1.21.10, `Identifier.class` present only 1.21.11/26.2. Same boundary Better Mob Particles found. |
-| 2 | `compat/Compat.java` (`Compat.markNeedsSync`) | `Entity#needsSync` (the resync flag `AbstractArrowImpactMixin` raises after a ricochet/ice-slide bounce) does not exist before 1.21.11; `Entity#hurtMarked` (vanilla's long-standing "force a resync packet" flag) exists on every node and serves the same purpose | `>=1.21.11` sets `needsSync`; `<1.21.11` sets `hurtMarked` | `javap -p` on every node's `Entity`: `needsSync` field present only on 1.21.11/26.2, `hurtMarked` present on all 8. `javap -p -c` on `Entity#push(double,double,double)` for 1.21.10 vs 1.21.11: 1.21.11 sets `needsSync` at the exact bytecode offset 1.21.10 sets `hasImpulse` — same call site, confirming `needsSync` is the newer flag for the same signal, not a different mechanism. |
-| 3 | `compat/Compat.java` (`Compat.isBlocking`) | `LivingEntity#getItemBlockingWith()` (added with 1.21.2's "block with any item" rework) does not exist on the 1.21.1 node; `LivingEntity#isBlocking()` (older, still present) covers the same "is this entity actively blocking" question | `>=1.21.3` uses `getItemBlockingWith() != null`; `1.21.1` uses `isBlocking()` | `javap -p` on every node's `LivingEntity`: `getItemBlockingWith` present 1.21.3 onward, absent only on 1.21.1; `isBlocking` present on 1.21.1. |
-| 4 | `compat/Compat.java` (`Compat.playS2C`) | Fabric API's S2C play-channel registry method: `PayloadTypeRegistry.playS2C()`/`playC2S()` on every 1.21.x floor in this project; `clientboundPlay()`/`serverboundPlay()` (Mojang-style names) only on 26.2's floor | `<26.2` (every 1.21.x node) uses `playS2C()`; `>=26.2` uses `clientboundPlay()` | Extracted `fabric-networking-api-v1` from `META-INF/jars/` of every node's Fabric API coordinate (downloaded directly from `maven.fabricmc.net` for the floors not yet resolved by a Gradle sync) and ran `javap -p` against each: `playS2C()`/`playC2S()` present in modules `0.102.0` through `5.1.6+6b6d71a53e` (every 1.21.x floor, 1.21.1 through 1.21.11), `clientboundPlay()`/`serverboundPlay()` present only in module `6.3.3+72073ef09e` (26.2's floor). **Note this boundary sits at 26.2 alone, unlike #1/#5/#6/#8 below which all land at 1.21.11.** |
-| 5 | `compat/Compat.java` (`Compat.unitVec3`) | `Direction#getUnitVec3()` does not exist on the 1.21.1 node; 1.21.1's `Direction` only exposes the integer `getNormal()`/`getStepX/Y/Z()` | `>=1.21.3` uses `direction.getUnitVec3()`; `1.21.1` builds `new Vec3(getStepX(), getStepY(), getStepZ())` | `javap -p` on every node's `Direction`: `getUnitVec3()` (returns `Vec3`) present 1.21.3 onward, absent (along with `getUnitVec3i()`/`getUnitVec3f()`) on 1.21.1 — 1.21.1 has only `getNormal()` (`Vec3i`) and the three `getStepX/Y/Z()` ints. |
-| 6 | `compat/Compat.java` (`Compat.LONG`) | The fixed-width 8-byte `ByteBufCodecs.LONG` stream codec does not exist on the 1.21.1 node; only the variable-width `VAR_LONG` does | `>=1.21.3` uses `ByteBufCodecs.LONG`; `1.21.1` uses `ByteBufCodecs.VAR_LONG` | `javap -p` on every node's `ByteBufCodecs`: `LONG` present 1.21.3 onward, absent only on 1.21.1 (`VAR_LONG`/`VAR_INT`/`FLOAT`/`DOUBLE` present on all 8). Wire format only needs to agree with itself on one node (client and server always run the same jar), so the narrower codec is a safe substitute. |
-| 7 | `mixin/AbstractArrowMixin.java:12-16`, `mixin/AbstractArrowImpactMixin.java:14-18` (import) | `AbstractArrow`'s package: `net.minecraft.world.entity.projectile.AbstractArrow` (no `arrow` subpackage) vs `net.minecraft.world.entity.projectile.arrow.AbstractArrow` | `<1.21.11` has the flat package; `>=1.21.11` has the `.arrow` subpackage | `jar tf` on every node's `minecraft-common.jar`: `AbstractArrow.class` under `projectile/` for 1.21.1–1.21.10, under `projectile/arrow/` for 1.21.11/26.2. `onHitBlock`/`onHitEntity` descriptors are identical either way — this is a pure import/package change, no logic difference. |
-| 8 | `mixin/AbstractArrowMixin.java:91-120` (`betterArrows$noInvulnerabilityBounce`) | The `@WrapOperation` target: `Entity#hurtOrSimulate(DamageSource, float)` doesn't exist on the 1.21.1 node — `AbstractArrow#onHitEntity` there calls the plain `Entity#hurt(DamageSource, float)` directly | `>=1.21.3` wraps `hurtOrSimulate`; `1.21.1` wraps `hurt` | `javap -p` on `Entity` for every node: 1.21.1 has only `hurt(DamageSource, float): boolean`; 1.21.3 onward has `hurtOrSimulate(...): boolean` (final) plus the newer `hurtServer(ServerLevel, DamageSource, float)` (abstract) — the 1.21.2 combat rework. `javap -p -c` on `AbstractArrow#onHitEntity` confirms which method is actually invoked at the same bytecode offset (301) on both 1.21.1 and 1.21.3: `Entity.hurt` on 1.21.1, `Entity.hurtOrSimulate` on 1.21.3. Both wrapped methods share the same `(DamageSource, float): boolean` shape, so the mixin's Java method body is identical between the two branches; only the `@At(target=...)` string differs. |
-| 9 | `mixin/AbstractArrowImpactMixin.java` `betterArrows$buildBounceTable` | Four `SoundType` constants used in the bounce table don't exist on every node: `IRON` (added 1.21.5), `SPAWNER` (added 1.21.3, absent only on 1.21.1), `RESIN_BRICKS` (added 1.21.4), `SHELF` (added 1.21.10) | See per-constant versions above; added as extra conditional `betterArrows$bounceGroup(...)` calls into the SAME map rather than removed from their group, so every node keeps every constant that genuinely exists on it | `javap -p` on `net.minecraft.world.level.block.SoundType` for every node, diffed against the full list the original 26.2 code references: `IRON` missing 1.21.1–1.21.4; `SPAWNER` missing only 1.21.1; `RESIN_BRICKS` missing 1.21.1/1.21.3; `SHELF` missing 1.21.1–1.21.8. All four present on 1.21.10/1.21.11/26.2 (except `IRON`/`SPAWNER`/`RESIN_BRICKS`, present earlier — see the table). Every other `SoundType` constant the mod references (COPPER_BULB, COPPER_GRATE, TRIAL_SPAWNER, HEAVY_CORE, and the whole hard/wood/loose-ground/soft groups) exists on every node including 1.21.1, confirmed the same way. |
-| 10 | `mixin/AbstractArrowImpactMixin.java` (`betterArrows$onImpact`/`betterArrows$tryRicochet`/`betterArrows$trySlide`) | `Direction#getUnitVec3()` calls (three call sites) → `Compat.unitVec3(direction)` | see #5 | see #5 |
-| 11 | `BetterArrowsMod.java` (`STUCK_ARROWS`/`NO_IMPACT_SOUND`/`ARROWS_SLIDE_ON`) | `Identifier.fromNamespaceAndPath(...)` → `Compat.id(...)` (three call sites) | see #1 | see #1 |
-| 12 | `BetterArrowsMod.java:82` (`onInitialize`) | `PayloadTypeRegistry.clientboundPlay()` → `Compat.playS2C()` | see #4 | see #4 |
-| 13 | `network/ArrowStuckPayload.java:9-13,31-35` | `ID` field type/import gated the same way as #1 (`Identifier` vs `ResourceLocation`); `CustomPacketPayload.Type<T>` constructor takes whichever type is active | see #1 | Same as #1; `Type`'s constructor parameter renames along with the class itself (a class rename, not an API redesign — every signature referencing `ResourceLocation` updates to `Identifier` together under official mappings). |
-| 14 | `network/ArrowStuckPayload.java:45` | `ByteBufCodecs.LONG` → `Compat.LONG` | see #6 | see #6 |
-| 15 | `build.gradle.kts` (`compileOnly("org.jspecify:jspecify:1.0.1")`) | `org.jspecify.annotations.Nullable` (used in `client/StuckArrowClientCache.java`) resolved transitively on 26.2 but was a real "package does not exist" on every 1.21.x node | All nodes now declare the dependency explicitly | Direct `javac` failure ("package org.jspecify.annotations does not exist") on `:1.21.1:compileClientJava` before the dependency was added; same fix Better Mob Particles needed (there, only on its 1.21.10 node - here every 1.21.x node needed it, since this mod's only `@Nullable` usage is in `client`, which BMP doesn't have). |
-| 16 | `client/BetterArrowsModClient.java` (render-layer registration) | **Not a version-compat fix — an intentional scope exclusion.** The `LivingEntityRenderLayerRegistrationCallback.EVENT.register(...)` call and its `registerStuckArrowLayer` helper (which construct `StuckArrowRenderLayer`, not yet ported) are gated `>=26.2`; every other line in the class (networking receiver, `ClientEntityEvents.ENTITY_UNLOAD`, `ClientPlayConnectionEvents.DISCONNECT`, the entrypoint itself) is version-free and active on every node | Render-layer registration active only on 26.2; rest of the class active everywhere | Confirmed by `:<node>:compileClientJava` on every node: no error is ever attributed to `BetterArrowsModClient.java` itself — see "Client compile status" below. |
+| 1 | `compat/Compat.java` `id` | `ResourceLocation` → `Identifier` | `>=1.21.11` Identifier | javap (phase 1) |
+| 2 | `compat/Compat.java` `markNeedsSync` | `hasImpulse` → `needsSync` (R4) | `>=1.21.11` needsSync | javap -c `Projectile#deflect`, `ServerEntity#sendChanges` |
+| 3 | `compat/Compat.java` `isBlocking` | `isBlocking()` on 1.21.1 | `>=1.21.3` getItemBlockingWith | javap -c both bodies |
+| 4 | `compat/Compat.java` `playS2C` | `playS2C()` → `clientboundPlay()` | `>=26.2` | javap of each floor's networking module (phase 1) |
+| 5 | `compat/Compat.java` `unitVec3` | no `Direction#getUnitVec3` on 1.21.1 | `>=1.21.3` | javap (phase 1) |
+| 6 | `compat/Compat.java` `LONG` | no `ByteBufCodecs.LONG` on 1.21.1 | `>=1.21.3` | javap (phase 1) |
+| 7 | `mixin/AbstractArrowMixin.java`, `mixin/AbstractArrowImpactMixin.java` imports | `AbstractArrow` package | `>=1.21.11` `.arrow` | jar tf (phase 1) |
+| 8 | `mixin/AbstractArrowImpactMixin.java` `@WrapOperation` target | same package, inside the target string (R1) | `>=1.21.11` | bytecode audit, all 13 versions |
+| 9 | `mixin/AbstractArrowMixin.java` `@WrapOperation` | `hurt` vs `hurtOrSimulate` | `>=1.21.3` | javap -c `onHitEntity` offset 301; audit |
+| 10 | `mixin/AbstractArrowImpactMixin.java` bounce table | `IRON` ≥1.21.5, `SPAWNER` ≥1.21.3, `RESIN_BRICKS` ≥1.21.4, `SHELF` ≥1.21.10, each added to its original group | per constant | javap `SoundType` all nodes; 26.2 constant set = baseline |
+| 11 | `network/ArrowStuckPayload.java` | `ID` type | as #1 | as #1 |
+| 12 | `client/BetterArrowsModClient.java` | callback `LivingEntityRenderLayerRegistrationCallback` (26.2) vs `LivingEntityFeatureRendererRegistrationCallback` (all 1.21.x floors); `LivingEntityRenderer<?,?>` + `(T, M)` helper on 1.21.1 vs `<?,?,?>` + `(S, M)` | 26.2 / 1.21.3–1.21.11 / 1.21.1 | javap of every floor's rendering module: 0.102.0 `register(RenderLayer<T extends LivingEntity, ...>)`, 0.106.1 … 0.141.6 `register(RenderLayer<T extends EntityRenderState, ...>)` |
+| 13 | `client/render/StuckArrowRenderLayer.java` | the four branches in the table above; `ArrowModel` package (`model` → `model.object.projectile` at 1.21.11); `SubmitNodeCollector` vs `MultiBufferSource` | 26.2 / ≥1.21.10 / ≥1.21.3 / 1.21.1 | javap: `RenderLayer` abstract method per node, `OrderedSubmitNodeCollector#submitModel` overloads (1.21.10/1.21.11: RenderType only), `Model#renderType`/`root`/`renderToBuffer(PoseStack,VertexConsumer,II)` on 1.21.3–1.21.11, `ArrowModel` ctor + renderType lambda per node |
+| 14 | `client/render/LegacyModelRoots.java`, `client/legacymixin/*` | whole files | `<1.21.3` | javap -c of each model's `renderToBuffer`; audit of every accessor on 1.21 and 1.21.1 |
+| 15 | `client/mixin/ArrowLayerMixin.java` | handler parameter `AvatarRenderState` / `PlayerRenderState` / `LivingEntity` | ≥1.21.10 / ≥1.21.3 / 1.21.1 | javap `ArrowLayer#numStuck` per node; audit |
+| 16 | `client/mixin/LevelRendererSubmitEntitiesMixin.java` | `submitEntities` (+ `LevelRenderState` package `state.level` on 26.2, `state` on 1.21.10/1.21.11) vs `renderEntity` | ≥1.21.10 / <1.21.10 | javap (see "GUI-pose bracket"); audit incl. 1.21.9 |
+| 17 | `client/mixin/LivingEntityRenderStateMixin.java` | target `LivingEntityRenderState` vs `LivingEntity` | ≥1.21.3 / 1.21.1 | javap; audit |
+| 18 | `client/mixin/LivingEntityRendererExtractStateMixin.java` | `extractRenderState(LivingEntity, LivingEntityRenderState, F)` vs `render(LivingEntity, F, F, PoseStack, MultiBufferSource, I)` | ≥1.21.3 / 1.21.1 | javap -c 1.21.1 `render` (list/pass stamped before model and layers, offsets 0–626); audit |
+| 19 | `client/LevelRenderTracker.java` | camera setter from three doubles + `isUntransformed` | <1.21.10 | — |
+| 20 | `build.gradle.kts` | `betterarrows.legacy.client.mixins.json` shipped and declared only on node 1.21.1 (a line filter on `fabric.mod.json`, which must stay valid JSON for Loom) | 1.21.1 | jar read-back |
+
+The legacy mixin config is `"required": false`: if an accessor ever failed to apply, the cast in
+`LegacyModelRoots` throws inside the layer's try/catch — logged once, no arrows on that model — rather
+than refusing to start. The rig's log/mixin audit still reports it.
+
+## 26.2 unchanged vs `a45f705`
+The 26.2 jar was compared with `TestRig\baseline\26.2\betterarrows-1.0.jar`:
+- **Entries**: baseline + `compat/Compat` + `StuckArrowCore` (+ 4 nested) − `StuckArrowRenderLayer$Best`
+  (moved into the core).
+- **Resources**: identical except `fabric.mod.json` (`"fabric-api": ">=0.158.0"`, baseline `"*"` — the
+  playbook floor rule, as BMP) and the manifest. Both mixin configs byte-identical (after R2).
+- **Bytecode** (`javap -c -p`, constant-pool normalised), unchanged: `BetterArrowsModClient`,
+  `LevelRenderTracker`, `StuckArrowClientCache$Entry`/`$Target`, `StuckArrowsAccess`, all five client
+  mixins, the config classes, `LivingEntityArrowCountMixin`, `StuckArrowRecord`. Changed, all
+  behaviour-neutral: `StuckArrowClientCache` (every method identical; one added, never called by the
+  mod: `describeForDiagnostics()`, a read-only snapshot for the rig — see below),
+  `BetterArrowsMod`/`ArrowStuckPayload` (calls go through `Compat`, which on 26.2 calls
+  exactly what the baseline called), `AbstractArrowMixin` (wrapper + `@Unique` helper split,
+  `Compat.isBlocking` = `getItemBlockingWith() != null`), `AbstractArrowImpactMixin` (`Compat.unitVec3` =
+  `getUnitVec3()`, `Compat.markNeedsSync` = `needsSync = true`, bounce-table constants split into extra
+  calls with the same group values — same 70 constants, none in two groups, so the `IdentityHashMap`
+  is identical), `StuckArrowRenderLayer` → `StuckArrowCore` (see "Structure": the math is identical
+  and the 26.2 layer makes the same `submitModel` call with the same arguments).
 
 ## Version gaps
+1. **Modded entity models on 1.21 / 1.21.1 only** (F4). A model class that extends `EntityModel`
+   directly and draws its parts in its own `renderToBuffer` (i.e. none of `HierarchicalModel`,
+   `AgeableHierarchicalModel`, `AgeableListModel`, `ListModel`) exposes no parts on 1.21.1, so arrows on it
+   stay unresolved and invisible (vanilla's own random arrows are only ever drawn on players, which are
+   covered). Every vanilla living entity model is covered, and modded models built on the vanilla base
+   classes are too. From 1.21.2 every model has `Model#root()` and this gap does not exist. Needs reviewer
+   approval per the playbook.
 
-**None.** Every boundary found in this port (#1–#9 above) is a same-behavior alternate
-implementation available on the older node — a renamed class, a renamed/restructured method with
-an equally-good older equivalent, or (for the `SoundType` table, #9) a vanilla block that genuinely
-doesn't exist yet, so the bounce-table entry for it is simply unreachable on that node rather than
-requiring a stand-in. Unlike Better Mob Particles' `Blocks.SULFUR`/`Blocks.CREAKING_HEART`
-substitutions, nothing here needed a "close enough" replacement block/particle/etc. — every gap
-closed with the genuine equivalent API. No reviewer approval is therefore needed under the
-playbook's "a reviewer must approve every gap" rule, since there are none to approve.
-
-## Client compile status per node (main compiles everywhere; client fails only where documented)
-
-`:<node>:compileJava` (main/common+server) is `BUILD SUCCESSFUL` on all 8 nodes.
-
-`:<node>:compileClientJava`:
-
-| Node | Result | Files with errors (all pre-existing, deliberately-unported rendering code) |
-|---|---|---|
-| `26.2` | BUILD SUCCESSFUL | none (unchanged from the original mod) |
-| `1.21.1` | FAILED, 32 errors | `ArrowLayerMixin`, `LevelRendererSubmitEntitiesMixin`, `LivingEntityRenderStateMixin`, `LivingEntityRendererExtractStateMixin`, `StuckArrowRenderLayer` |
-| `1.21.3` | FAILED, 21 errors | `ArrowLayerMixin`, `LevelRendererSubmitEntitiesMixin`, `StuckArrowRenderLayer` |
-| `1.21.4` | FAILED, 21 errors | same three as `1.21.3` |
-| `1.21.5` | FAILED, 21 errors | same three |
-| `1.21.8` | FAILED, 21 errors | same three |
-| `1.21.10` | FAILED, 8 errors | `LevelRendererSubmitEntitiesMixin`, `StuckArrowRenderLayer` (`ArrowLayerMixin` now compiles clean — `ArrowLayer#numStuck(AvatarRenderState)` already matches the code as written from this node onward, see render-api-map.md) |
-| `1.21.11` | FAILED, 4 errors | same two as `1.21.10` |
-
-No error on any node is ever attributed to `BetterArrowsModClient`, `client/StuckArrowClientCache`,
-`client/config/BetterArrowsConfigScreen`, `client/config/BetterArrowsModMenu`,
-`client/mixin/ModelPartAccessor`, or `client/state/StuckArrowsAccess` — confirming the
-"non-render client code compiles on every node" requirement. `ModelPartAccessor` in particular
-compiles everywhere because `@Accessor` interfaces are not checked against their real target at
-compile time (only at runtime, by Mixin's own annotation processor/refmap) — this does NOT mean its
-`cubes`/`children` accessors are proven correct on every node at runtime, only that the interface
-itself is syntactically valid Java everywhere. (Render-api-map.md's own `javap` check on `ModelPart`
-independently confirms `cubes`/`children` are the right field names on every node anyway.)
-
-Builds were run individually per node (`.\gradlew.bat :<node>:compileJava` /
-`:<node>:compileClientJava`, not `:build`) rather than in one invocation, and later ones used
-`--no-daemon` — this machine hit its known page-file/committed-memory ceiling twice mid-session
-(a Gradle Worker Daemon native-memory crash, then once a Gradle daemon itself crashed with
-`Native memory allocation (malloc) failed`), both recovered by stopping daemons
-(`.\gradlew.bat --stop`) and/or waiting for other processes' committed memory to free, never by
-force-killing anything.
-
-## Open questions / anything uncertain
-
-- **Rendering (phase 2) is entirely open** — see `docs/render-api-map.md` for the full API map and
-  its own "Open items for phase 2" list (no `RenderType.entityCutout`-equivalent found on 1.21.11;
-  the 1.21.10 node's Fabric API floor has no world/level render event at all; 1.21.1 has no
-  `ArrowModel`/`ModelLayers.ARROW` to build the stuck arrow's geometry from).
-- **Runtime-only items**, not provable from `javap` alone (per the playbook's rule 4, "compiler is
-  the oracle, runtime is the judge" — every mixin target below was confirmed to exist with the right
-  descriptor, but Mixin only actually applies an `@Inject`/`@WrapOperation`/`@Accessor` at runtime):
-  - `AbstractArrowMixin`'s `@WrapOperation` on `Entity#hurt` (1.21.1 node) vs `#hurtOrSimulate`
-    (every other node) — both confirmed present with the right descriptor by `javap`, but not
-    proven to actually apply at runtime (no rig run in phase 1's scope).
-  - `LivingEntityArrowCountMixin`'s `setArrowCount` target — identical descriptor on every node
-    (`javap`-confirmed), never runtime-tested here.
-  - The four `SoundType` constants added conditionally to the bounce table (#9) were confirmed to
-    exist on the versions claimed, but the actual in-game ricochet/bounce behavior for blocks using
-    them (e.g. a copper golem statue reporting `SoundType.COPPER`, already unconditional — or an
-    iron block reporting the newly-conditional `SoundType.IRON` on 1.21.5+) was not rig-tested.
-- **`Compat.markNeedsSync`'s `hurtMarked` substitution (#2) is reasoned from bytecode, not
-  rig-tested.** The evidence (same bytecode offset in `Entity#push` sets `needsSync` on 1.21.11
-  where it sets `hasImpulse` on 1.21.10) is strong but indirect — it shows `needsSync` replaced
-  `hasImpulse` at that one call site, not that `hurtMarked` and `needsSync` are interchangeable for
-  every purpose. `hurtMarked` is vanilla's own long-standing "resync this entity" flag and is the
-  most plausible substitute found, but the actual on-the-wire behavior (does a ricochet visually
-  desync less on 1.21.1 vs 1.21.11 with this substitution) was not tested — flag for the rig once a
-  runtime harness for old 1.21.x nodes exists.
-- **Node-merge opportunities** (e.g. folding `1.21.4` into `1.21.3`, or `1.21.9`/`1.21.10` into
-  `1.21.8`) were not attempted or evaluated here — out of scope for phase 1, and this port's own
-  findings argue against it in at least one place: the `SubmitNodeCollector`/`submitEntities`
-  architecture boundary sits exactly between the `1.21.8` and `1.21.10` nodes (see
-  render-api-map.md), which is real API evidence for keeping that split, not merging across it.
-- Whether the 26.2 node's behavior is unchanged end-to-end (not just "same jar entries") was not
-  re-verified beyond Milestone A's jar-entries/`fabric.mod.json` diff — no rig run in phase 1.
+## Open questions / not provable offline (the rig must check these first)
+- **Everything at runtime** — nothing was launched. Most important, in order: (1) boot + mixin audit on
+  every version incl. 1.21, 1.21.2, 1.21.6, 1.21.7, 1.21.9 (R1 would have crashed there); (2) the
+  1.21.1 legacy walk — arrows on baby mobs, llama, rabbit, turtle with egg, camel, armadillo land on the
+  mesh; (3) `LevelRenderTracker.seenLevelEntitySubmit` becomes true on 1.21.1–1.21.8 (proves the
+  `renderEntity` hook and the untransformed-pose check agree with reality); (4) the inventory/GUI-pose
+  guard on each generation; (5) the 1.21.1 dummy-arrow draw looks like the other versions' arrow.
+- `hasImpulse` vs `hurtMarked` (R4) is a bytecode argument, not an observation: a ricochet on 1.21.x
+  should look as smooth as on 26.2.
+- Iris/Sodium were not available to test the shadow-pass reasoning behind the untransformed-pose check.

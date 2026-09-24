@@ -13,6 +13,32 @@ not ported). Written for whoever ports `StuckArrowRenderLayer`, `ArrowLayerMixin
 `LivingEntityRenderStateMixin`, `ModelPartAccessor`, `client/state/StuckArrowsAccess`,
 `LevelRenderTracker`, and the layer registration in `BetterArrowsModClient`.
 
+## Phase 2 corrections (read first)
+
+Phase 2 implemented the rendering on every node (see `docs/port-notes.md` → "Rendering"). Checking
+this map against the jars turned up these corrections; the sections below are otherwise accurate.
+
+- **Layer registration callback name.** On every 1.21.x Fabric API floor (0.102.0, 0.106.1, 0.119.4,
+  0.128.2+1.21.5, 0.128.2+1.21.6, 0.134.1, 0.141.6) the callback is
+  `LivingEntityFeatureRendererRegistrationCallback` (javap of each floor's `fabric-rendering-v1`);
+  `LivingEntityRenderLayerRegistrationCallback` exists only in 26.2's floor. Signatures: 0.102.0
+  `registerRenderers(EntityType, LivingEntityRenderer<?,?>, RegistrationHelper, Context)` with
+  `register(RenderLayer<T extends LivingEntity, ? extends EntityModel<T>>)`; 0.106.1 … 0.141.6
+  `LivingEntityRenderer<?,?,?>` with `register(RenderLayer<T extends EntityRenderState, ...>)`.
+- **`entityCutout` on 1.21.11 did not disappear — it moved** to
+  `net.minecraft.client.renderer.rendertype.RenderTypes.entityCutout(Identifier)` (26.2:
+  `RenderTypes.entityCutoutCull`). Phase 2 does not call either: it uses `Model#renderType(texture)`,
+  which is what 26.2's `submitModel(..., Identifier, ...)` default method itself does.
+- **The 1.21.10 floor's missing world render events are irrelevant**: phase 2 brackets world entity
+  rendering with a mixin on every node (`submitEntities` from 1.21.9, the per-entity private
+  `renderEntity` before), never with Fabric events.
+- **1.21.1 does not need hand-written arrow geometry**: vanilla 1.21.1's own `ArrowLayer` draws a stuck
+  arrow by rendering a dummy `Arrow` through the entity renderer, and 1.21.1's `ArrowRenderer` geometry
+  is exactly what 1.21.2 turned into `ArrowModel`. Phase 2 does the same.
+- **1.21.1 has no `Model#root()`**, which this map did not say: only `HierarchicalModel` has `root()`;
+  `AgeableListModel`, `ListModel`, `LlamaModel`, `RabbitModel` keep their parts elsewhere and draw them
+  under their own baby transforms. See `LegacyModelRoots`.
+
 ## The four generations (summary)
 
 | Gen | Nodes | `LivingEntityRenderer` shape | Arrow-count render state | World-entity submit hook |

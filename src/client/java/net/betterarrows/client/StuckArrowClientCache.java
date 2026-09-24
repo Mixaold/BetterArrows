@@ -179,6 +179,41 @@ public final class StuckArrowClientCache {
 		BY_TARGET.clear();
 	}
 
+	/**
+	 * Read-only snapshot for the test rig, which probes this cache by reflection and cannot walk
+	 * into the map itself (its entry views are JDK-internal classes that module encapsulation keeps
+	 * closed to reflection). Nothing in the mod calls this.
+	 *
+	 * <p>Format: {@code targets=N} then, per target entity id in ascending order,
+	 * {@code  | <id> hw=<highest arrow count seen> [<entry>, ...]}, oldest entry first. An entry is its
+	 * frozen anchor path when resolved ({@code "/head"}, {@code ""} for a model root), followed by
+	 * {@code *} once it has been drawn at least once; {@code ?<attempts>} while unresolved;
+	 * {@code !<attempts>} once resolution has been given up.
+	 */
+	static String describeForDiagnostics() {
+		StringBuilder out = new StringBuilder("targets=").append(BY_TARGET.size());
+		for (Integer id : new java.util.TreeSet<>(BY_TARGET.keySet())) {
+			Target target = BY_TARGET.get(id);
+			out.append(" | ").append(id).append(" hw=").append(target.highWaterArrowCount).append(" [");
+			for (int i = 0; i < target.entries.size(); i++) {
+				Entry entry = target.entries.get(i);
+				if (i > 0) {
+					out.append(", ");
+				}
+				if (entry.isResolved()) {
+					out.append(entry.resolvedPartPath);
+					if (entry.lastRenderedPass != Long.MIN_VALUE) {
+						out.append('*');
+					}
+				} else {
+					out.append(entry.givenUp() ? '!' : '?').append(entry.resolveAttempts);
+				}
+			}
+			out.append(']');
+		}
+		return out.toString();
+	}
+
 	/** Oldest-first, but never touches a record still inside its arrival grace period. */
 	private static void trimToArrowCount(Target target, int arrowCount) {
 		int excess = target.entries.size() - Math.max(arrowCount, 0);
