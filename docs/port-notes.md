@@ -20,11 +20,14 @@ a bytecode audit of the built jars against every Minecraft version they claim, o
 | `1.21.5` | `1.21.5` (exact) | `0.128.2+1.21.5` | `18.0.145` | `14.0.2` | 21 |
 | `1.21.8` | `>=1.21.6 <=1.21.8` | `0.128.2+1.21.6` | `19.0.147` | `15.0.2` | 21 |
 | `1.21.10` | `>=1.21.9 <=1.21.10` | `0.134.1+1.21.9` | `20.0.149` | `16.0.1` | 21 |
-| `1.21.11` | `~1.21.11` | `0.141.6+1.21.11` | `21.11.153` | `17.0.0` | 21 |
-| `26.2` (vcsVersion / active) | `~26.2` | `0.158.0+26.2` | `26.2.155` | `20.0.2` | 25 |
+| `1.21.11` | `1.21.11` (exact) | `0.141.6+1.21.11` | `21.11.153` | `17.0.0` | 21 |
+| `26.2` (vcsVersion / active) | `~26.2` (as the original) | `0.158.0+26.2` | `26.2.155` | `20.0.2` | 25 |
 
 `1.21.4`/`1.21.5` are exact versions: Fabric Loader 0.19.3 reads `~1.21.4` as `>=1.21.4 <1.22`
-(BMP review 1, finding 3). `1.21.11`/`26.2` keep `~`, which only matches their own version.
+(BMP review 1, finding 3). `1.21.11` was `~1.21.11` until review 2 made it exact too: today it only
+matches 1.21.11 (no later 1.21.x exists), but `~` would claim an untested 1.21.12 — the project rule
+is exact ranges; same choice as Unusual Achievements. `26.2` keeps `~26.2`, the original 26.2
+release's own range (all three mods keep it; no 26.2.x hotfix exists as of 2026-09).
 
 Jars (`dist\`, copied from `versions/<node>/build/libs/`): `betterarrows-1.0+1.21-1.21.1.jar`,
 `betterarrows-1.0+1.21.2-1.21.3.jar`, `betterarrows-1.0+1.21.4.jar`, `betterarrows-1.0+1.21.5.jar`,
@@ -110,8 +113,10 @@ then `X(45°)`, `scale(0.05625)` (= 0.9/16), `translate(-4,0,0)` and draws the 1
 4×4 back quad at x = -7 (-11 px after the translate). 1.21.2's `ArrowModel` is that geometry as a model
 (cross box x −12…4, back at −11 scaled 0.8, π/4 rotations, whole mesh scaled 0.9). With yRot 90 / xRot 0
 both leading rotations are the identity, so the drawn arrow is the bare geometry with +X along the
-flight direction — what every other branch draws. The dummy is created once per level, held weakly,
-never ticked (no shake).
+flight direction — what every other branch draws. The dummy is cached per level behind a weak
+reference (so it is re-created after a garbage collection — vanilla's own `ArrowLayer` builds one per
+arrow per frame), never ticked (no shake). Re-checked in review 2 with `javap -c` of 1.21.1
+`ArrowRenderer#render` and `ArrowLayer#renderStuckItem` (same constructor, `ItemStack.EMPTY`, null weapon).
 
 **1.21.1 model roots.** 1.21.1 has no `Model#root()`; each base class stores and draws its parts its own
 way, often under its own baby transform. `LegacyModelRoots` reproduces, per base class, what its
@@ -252,7 +257,34 @@ The 26.2 jar was compared with `TestRig\baseline\26.2\betterarrows-1.0.jar`:
   `getUnitVec3()`, `Compat.markNeedsSync` = `needsSync = true`, bounce-table constants split into extra
   calls with the same group values — same 70 constants, none in two groups, so the `IdentityHashMap`
   is identical), `StuckArrowRenderLayer` → `StuckArrowCore` (see "Structure": the math is identical
-  and the 26.2 layer makes the same `submitModel` call with the same arguments).
+  and the 26.2 layer makes the same `submitModel` call with the same arguments). Re-checked in review
+  2: `scoreCube`, both ray functions, `clamp`, `depth`, `isUsable`, `safeInverse`, `lastSegment`,
+  `isInjectedNode` bytecode-equal to the baseline's; source diff of `resolve`/`searchCubes`/
+  `renderMatching`/`renderArrow` shows only the parameter plumbing. Review 2 then added one deliberate
+  26.2 change, on the failure path only: `StuckArrowCore#unwind` in the layer's catch block (see
+  "Review 2").
+
+## Review 2 (independent review of phase 2)
+Full write-up: `docs/review-2.md`. Code change: `StuckArrowCore#unwind`, called from every adapter's
+catch block — an exception thrown part-way through the walk used to leave its pushed poses on the
+stack, which the "log once, draw nothing" containment did not undo; the entity pass then ended with
+`LevelRenderer#checkPoseStack` throwing "Pose stack not empty" (a crash), or drew everything after it
+offset. Present in the 26.2 original too; normal-play behaviour unchanged on every node. Rebuilt all 8
+nodes, `dist\` refreshed. Linkcheck (`TestRig\tools\linkcheck`, first run of that tool): every jar
+against every version it claims — the only errors are the 6 `getAttachedOrElse`/`setAttached`/
+`removeAttached` references, which the 26.2 baseline jar reports identically: they are Fabric API
+interface-injected (`AttachmentTarget` onto `Entity`), which the tool does not model yet.
+
+Known, accepted differences found in review 2 (details there):
+- **G17 on 1.21–1.21.8 is armed later than on 26.2.** The fail-open flag is set by the first
+  untransformed `renderEntity` call — the first time any entity other than yourself is drawn in the
+  world — while 26.2's `submitEntities` runs every frame. Until then a GUI preview could resolve. In
+  26.2's design the only GUI previews that can show an entity with records are mount screens, and a
+  ridden mount is always drawn in the world (culling is skipped for `hasIndirectPassenger`), so this is
+  not reachable in practice. Revisit if the local player ever receives its own hits (finding 3).
+- **Baby llamas on 1.21/1.21.1**: `LlamaModel` draws its baby parts under non-uniform scales; the
+  scale neutralisation (unchanged from 26.2) leaves a slight skew and a few degrees of direction error
+  on those parts only. Same math 26.2 applies to any non-uniformly scaled pose.
 
 ## Version gaps
 1. **Modded entity models on 1.21 / 1.21.1 only** (F4). A model class that extends `EntityModel`
@@ -260,8 +292,23 @@ The 26.2 jar was compared with `TestRig\baseline\26.2\betterarrows-1.0.jar`:
    `AgeableHierarchicalModel`, `AgeableListModel`, `ListModel`) exposes no parts on 1.21.1, so arrows on it
    stay unresolved and invisible (vanilla's own random arrows are only ever drawn on players, which are
    covered). Every vanilla living entity model is covered, and modded models built on the vanilla base
-   classes are too. From 1.21.2 every model has `Model#root()` and this gap does not exist. Needs reviewer
-   approval per the playbook.
+   classes are too. From 1.21.2 every model has `Model#root()` and this gap does not exist.
+
+   **Approved in review 2** (`docs/review-2.md`, "Gap decision"). Who is affected: modded mobs whose
+   model is the Blockbench / MCreator "Modded Entity" template (`extends EntityModel`, `renderToBuffer`
+   calls `part.render` itself) — the well-built ones extend `HierarchicalModel`/`AgeableListModel`
+   (covered), and GeckoLib mobs are not drawn by a `LivingEntityRenderer` on any version, so they are no
+   version gap. What they get: vanilla's behaviour (no stuck arrows), never a misplaced one. Why it is
+   not closed now: the only exact fix is to record which parts the model's own `renderToBuffer` draws
+   under which pose (a hook in `ModelPart#render`), and Sodium — in most 1.21.1 packs — takes over that
+   method from a HEAD injection, so whether the recording ever runs depends on injector order that can
+   neither be verified offline nor exercised by the rig (it has no modded mob). The cheaper fix, taking
+   every `ModelPart` field of the model as a root, cannot see transforms the model applies in its own
+   `renderToBuffer` and would draw floating arrows — "a missing arrow beats a floating one" (HANDOFF).
+   Follow-up design, if players ask: during our layer, re-invoke the model's `renderToBuffer` with a
+   no-op `VertexConsumer` (Sodium only takes over for its own buffer writers) while a `ModelPart#render`
+   HEAD hook records top-level parts and their pose relative to the layer's pose; use it only for model
+   classes `LegacyModelRoots` does not know.
 
 ## Open questions / not provable offline (the rig must check these first)
 - **Everything at runtime** — nothing was launched. Most important, in order: (1) boot + mixin audit on

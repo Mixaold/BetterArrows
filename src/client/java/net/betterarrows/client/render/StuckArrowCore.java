@@ -161,6 +161,33 @@ public final class StuckArrowCore {
 		return (poseStack, visitor) -> visitor.visit(root, "");
 	}
 
+	/** Far deeper than any model tree plus the few poses the walk itself pushes. */
+	private static final int MAX_UNWIND = 64;
+
+	/**
+	 * Pops the pose stack back down to {@code base}, the pose that was on top when the layer
+	 * started. For the render layers' catch blocks only.
+	 *
+	 * <p>The walk pushes a pose per level it descends and another per arrow it draws. An exception
+	 * thrown part-way down leaves every one of those on the stack, and the catch that turns the
+	 * failure into "no arrow" does not undo them - the entity renderer's own single pop then leaves
+	 * the stack too deep, everything drawn after it in the frame is offset, and
+	 * {@code LevelRenderer#checkPoseStack} throws "Pose stack not empty" at the end of the pass. So
+	 * without this the containment turns a harmless failure into a crash. Identity is the right
+	 * test on every version: {@code pushPose} puts a different {@code Pose} object on top (a new one
+	 * on a {@code Deque} up to 1.21.4, the next slot of a pooled {@code List} from 1.21.5 on), and
+	 * popping back returns the same object (javap of {@code PoseStack} on every node).
+	 */
+	public static void unwind(PoseStack poseStack, PoseStack.Pose base) {
+		try {
+			for (int i = 0; i < MAX_UNWIND && poseStack.last() != base; i++) {
+				poseStack.popPose();
+			}
+		} catch (RuntimeException e) {
+			// Nothing better to do - the original failure is what gets logged.
+		}
+	}
+
 	private static final class Best {
 		/** What selection compares: {@link #distSq} plus the depth penalty. Never the raw distance. */
 		float score = Float.MAX_VALUE;

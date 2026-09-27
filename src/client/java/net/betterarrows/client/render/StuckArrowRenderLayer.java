@@ -82,6 +82,8 @@ public class StuckArrowRenderLayer<S extends LivingEntityRenderState, M extends 
 		// This mod is cosmetic; nothing it can get wrong about one entity's model is worth taking
 		// the whole render loop down for. Anything unexpected - a mod-supplied model whose
 		// structure breaks an assumption here - degrades to "no arrow drawn on this entity".
+		// Only if the pose stack is left as it was found, though - see StuckArrowCore#unwind.
+		PoseStack.Pose base = poseStack.last();
 		try {
 			StuckArrowCore.render(poseStack, arrows, state.x, state.y, state.z, state.bodyRot, state.yRot,
 					((StuckArrowsAccess) state).betterArrows$getRenderPass(),
@@ -96,6 +98,7 @@ public class StuckArrowRenderLayer<S extends LivingEntityRenderState, M extends 
 							state.outlineColor,
 							null));
 		} catch (Exception e) {
+			StuckArrowCore.unwind(poseStack, base);
 			BetterArrowsMod.logOnce("Failed to render stuck arrows on " + state.getClass().getName(), e);
 		}
 	}
@@ -118,6 +121,7 @@ public class StuckArrowRenderLayer<S extends LivingEntityRenderState, M extends 
 		}
 
 		// Cosmetic mod: any failure degrades to "no arrow drawn on this entity" - see the 26.2 branch.
+		PoseStack.Pose base = poseStack.last();
 		try {
 			StuckArrowCore.render(poseStack, arrows, state.x, state.y, state.z, state.bodyRot, state.yRot,
 					((StuckArrowsAccess) state).betterArrows$getRenderPass(),
@@ -135,6 +139,7 @@ public class StuckArrowRenderLayer<S extends LivingEntityRenderState, M extends 
 							state.outlineColor,
 							null));
 		} catch (Exception e) {
+			StuckArrowCore.unwind(poseStack, base);
 			BetterArrowsMod.logOnce("Failed to render stuck arrows on " + state.getClass().getName(), e);
 		}
 	}
@@ -157,6 +162,7 @@ public class StuckArrowRenderLayer<S extends LivingEntityRenderState, M extends 
 		}
 
 		// Cosmetic mod: any failure degrades to "no arrow drawn on this entity" - see the 26.2 branch.
+		PoseStack.Pose base = poseStack.last();
 		try {
 			StuckArrowCore.render(poseStack, arrows, state.x, state.y, state.z, state.bodyRot, state.yRot,
 					((StuckArrowsAccess) state).betterArrows$getRenderPass(),
@@ -173,6 +179,7 @@ public class StuckArrowRenderLayer<S extends LivingEntityRenderState, M extends 
 								light, OverlayTexture.NO_OVERLAY);
 					});
 		} catch (Exception e) {
+			StuckArrowCore.unwind(poseStack, base);
 			BetterArrowsMod.logOnce("Failed to render stuck arrows on " + state.getClass().getName(), e);
 		}
 	}
@@ -202,6 +209,7 @@ public class StuckArrowRenderLayer<S extends LivingEntityRenderState, M extends 
 		}
 
 		// Cosmetic mod: any failure degrades to "no arrow drawn on this entity" - see the 26.2 branch.
+		PoseStack.Pose base = poseStack.last();
 		try {
 			// Position and body yaw exactly as this version's renderers compute them for this frame:
 			// LevelRenderer#renderEntity lerps xOld..getX(), LivingEntityRenderer#render derives the
@@ -215,6 +223,7 @@ public class StuckArrowRenderLayer<S extends LivingEntityRenderState, M extends 
 					LegacyModelRoots.of(getParentModel()),
 					pose -> drawArrow(pose, buffers, light, partialTick, entity.level()));
 		} catch (Exception e) {
+			StuckArrowCore.unwind(poseStack, base);
 			BetterArrowsMod.logOnce("Failed to render stuck arrows on " + entity.getClass().getName(), e);
 		}
 	}

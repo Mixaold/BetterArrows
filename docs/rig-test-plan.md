@@ -142,31 +142,36 @@ and screenshot 5 ticks later: the death animation shrinks nothing into a glitch 
 missing model, no flicker of the whole screen).
 
 **R6 GUI-pose guard (F36, G17) — the most important rendering test.**
-1. Zombie at z 6 in view (so the world bracket fires): probe `seenLevelEntitySubmit` = `true`.
-   **On 1.21–1.21.8 this also proves the `renderEntity` hook and its untransformed-pose check agree with
-   the real world pass**; `false` there means the mod is running fail-open and G17 is off.
-2. `gamemode survival RigBot`, `effect give RigBot minecraft:resistance infinite 4 true`.
-3. Hit RigBot in the back: `summon minecraft:arrow 0 -58.9 -3 {Motion:[0d,0d,2d],NoGravity:1b}`,
-   `wait_ticks 10`. The local player is not drawn in first person, so: snapshot matches
-   `.*\[\?0\].*` (recorded, not resolved).
-4. `press_key key.inventory`, `wait_ticks 20`, screenshot `r6-inventory`. Snapshot must still show `?0`
-   for RigBot's entry — the preview must never resolve (it is drawn on its own pose; a resolution here
-   is frozen mirrored forever). In the screenshot the preview player may show vanilla's own arrow
-   (vanilla still owns it while ours is unresolved — F9).
-5. `close_screen`, `press_key key.togglePerspective` (third person, behind), `wait_ticks 20`. Snapshot:
-   RigBot's entry is `/body*` (resolved in the world). Screenshot `r6-world`: exactly one arrow, in the
-   middle of the player's back, shaft pointing away from the camera into the back. Wrong (G17 regressed):
-   the arrow on the chest/front or offset sideways — the mirrored GUI pose.
-6. `press_key key.inventory` again, screenshot `r6-inventory-after`: now the preview shows our arrow in the
-   same body spot (seen from the front, the tail sticks out behind the back) and no second, random one.
-7. Restore: `close_screen`, `press_key key.togglePerspective` twice (back to first person),
-   `gamemode creative RigBot`, `effect clear RigBot`.
 
-**R7 Players: no double arrows (F9, G16).** Continue from R6 step 5 (third person): fire two more arrows
-25 ticks apart at RigBot's back (`x -0.2` and `x 0.2`). Snapshot `hw=3` and three resolved `/body*` (or
-arm) entries. Screenshot: exactly three arrows, each where it hit — no fourth or sixth arrow at a random
-spot (vanilla's layer is silenced once ours has a resolved arrow). Wrong: extra arrows that jitter
-between frames.
+*Rewritten in review 2.* The first version shot RigBot and expected RigBot's own entry in the cache. It
+never gets one, on any version, 26.2 included: the server sends a hit to `PlayerLookup.tracking(target)`,
+which never contains the target itself, and `START_TRACKING` never fires for yourself — so the local
+player's own arrows are never in the local cache (in F5 you wear vanilla's random arrows; other players
+see yours placed correctly). See `docs/review-2.md` finding 3. The only GUI previews that can show an
+entity with records are the mount screens (horse, donkey, mule, llama), and a ridden mount is always
+drawn in the world first (`LevelRenderer` skips culling for `hasIndirectPassenger`), so a GUI-pose
+freeze cannot be provoked deterministically with one client. What the rig CAN check:
+1. Zombie at z 6 in view (so the world bracket fires): probe `seenLevelEntitySubmit` = `true` and
+   `insideLevelEntitySubmit` = `false`. **On 1.21–1.21.8 this also proves the `renderEntity` hook and its
+   untransformed-pose check agree with the real world pass**; `false` there means the mod is running
+   fail-open and G17 is off. This is the most important single probe of the whole plan on 1.21–1.21.8.
+2. Mount preview does not disturb the world placement:
+   `summon minecraft:horse 0 -60 6 {Tame:1b,NoAI:1b,Tags:["h"],Rotation:[90f,0f]}` (side on to RigBot;
+   no Resistance needed, one arrow does not kill a horse), flank shot
+   `summon minecraft:arrow 0 -59.1 3.5 {Motion:[0d,0d,2d],NoGravity:1b}`, `wait_ticks 10`, snapshot shows
+   the horse's entry resolved (`/body*` from 1.21.2, `/#n*` on 1.21/1.21.1), screenshot `r6-world-a`.
+3. `ride RigBot mount @e[tag=h,limit=1]`, `press_key key.inventory` (opens the horse screen with the horse
+   preview), `wait_ticks 20`, screenshot `r6-horse-screen`: the preview horse wears our arrow on the same
+   flank spot, no second random one. `close_screen`, `ride RigBot dismount`, `tp RigBot 0 -60 0 0 0`,
+   `wait_ticks 10`, screenshot `r6-world-b` — identical to `r6-world-a`.
+4. Restore: `kill @e[tag=h]`.
+
+**R7 Players: no double arrows (F9, G16) — needs a second client.** With one client there is no player
+whose hits reach this client's cache (see R6). Until the rig has a second client, only check the 26.2
+behaviour for yourself: shoot RigBot twice in the back (25 ticks apart), `press_key key.togglePerspective`,
+screenshot: RigBot wears vanilla's two arrows (count right, placement vanilla's), snapshot has no entry
+for RigBot's id. With a second client B: shoot B, screenshot B from this client — exactly as many arrows
+as hits, each where it hit, none jittering between frames.
 
 **R8 Rejoin / backlog / relative storage (F6, F7, G1, G9).** Zombie with a head arrow (R1). `tp RigBot
 0 -60 400` (out of tracking range), `wait_ticks 60`, snapshot `targets=0` (unloaded client-side, cache
@@ -191,6 +196,17 @@ shows it; the check is that arrow and chest agree.)
 **R12 Config off (F22)** — needs a pre-seeded `config/betterarrows.json` with `"stuckArrows": {"enabled":
 false}` (rig feature request if not supported): shots then show vanilla behaviour (zombies: no arrows;
 player: vanilla's random arrows), snapshot `targets=0`.
+
+**R13 Rider on a mount (G6, and on 1.21/1.21.1 the passenger branch of the recomputed body yaw).**
+`summon minecraft:horse 0 -60 6 {Tame:1b,NoAI:1b,Rotation:[90f,0f],Tags:["m"],Passengers:[{id:"minecraft:zombie",NoAI:1b,PersistenceRequired:1b,Tags:["t"],Rotation:[0f,0f]}]}`
+(the rider's head yaw differs from the mount's body yaw by 90°, so the rider's body is clamped to the
+mount — the case `renderedBodyRot` reproduces by hand on 1.21/1.21.1). `effect give @e[tag=t]
+minecraft:fire_resistance infinite 0 true`. Torso shot from the south at the rider's chest height
+(`summon minecraft:arrow 0 -57.9 3.5 {Motion:[0d,0d,2d],NoGravity:1b}`; adjust y to the rider's torso from
+a first screenshot). `wait_ticks 10`, probe `/body*` or an arm, screenshot `r13-rider` from the firing side
+and from `tp RigBot 3 -58 3 facing 0 -58 6`. Correct: the arrow sits on the rider's torso where the shot
+went in, not rotated around the rider by the mount/rider yaw difference. Compare 1.21.1 with 1.21.2 and
+26.2 side by side — same spot.
 
 ## L. 1.21 / 1.21.1 only — legacy model roots and the dummy-arrow draw
 The walk reproduces each 1.21.1 model base class's `renderToBuffer` transforms. A wrong transform shows
@@ -218,11 +234,23 @@ Also on 1.21/1.21.1: compare the arrow in `r1-head` side by side with the same s
 `ArrowModel`). And F3+B (hitboxes on): no extra hitbox box around the stuck arrow.
 
 ## P. 26.2 parity
-Run R1, R2, R4, R6, R7, R8 on 26.2 with the new jar, then with `TestRig\baseline\26.2\betterarrows-1.0.jar`
+Run R1, R2, R4, R6, R8, R13 on 26.2 with the new jar, then with `TestRig\baseline\26.2\betterarrows-1.0.jar`
 (skip the snapshot probes there — the baseline has no `describeForDiagnostics`). Screenshots must match
 pairwise (same arrow positions and orientations; the scene is deterministic with NoAI targets).
+
+## C. Compatibility runs (review 2 — the rig has never run with these)
+Most real 1.21.x packs carry **Sodium** and many **Iris**; neither was available to the porter or the
+reviewer. If the rig can add extra mods to a run, repeat R1, R4 (head), R5 and L (1.21/1.21.1) with Sodium
+on one version per generation (1.21.1, 1.21.4, 1.21.10, 26.2): Sodium replaces `ModelPart` drawing, and the
+walk reads `ModelPart`'s own fields — nothing should change. With Iris and a shadow-casting shader pack
+(e.g. Complementary) on 1.21.1 and 1.21.4: arrows must still resolve (probe `/head*`), must not be doubled
+in the main view, and must cast a shadow that sits on the mob (the shadow pass is a separate extraction,
+so it draws its own copy; on 1.21–1.21.8 it either passes the untransformed-pose check and resolves
+correctly, or fails it and stays out of the bracket — both are fine, a misplaced arrow is not).
 
 ## Rig feature requests (nice to have)
 - Pre-seeding a mod config file per scenario (for `debugLogging=true` — then `log_contains
   "\[stuck\] part='/head'"` checks every resolution with its distance — and for R12).
-- A second client, for F32/G19 and for watching another player's stuck arrows.
+- A second client, for F32/G19, for R7 (another player's stuck arrows, vanilla's silenced) and for
+  watching another player's arrows at all — with one client no player-model placement is ever tested.
+- Extra mods per run (Sodium, Iris + a shader pack) for suite C.
