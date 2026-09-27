@@ -4,7 +4,7 @@
 after fixing finding 1 in the working tree; finished by a second, independent Opus reviewer — see
 "Completion" at the end (fix re-verified, all 8 nodes rebuilt, linkcheck on all 13 versions, range
 decision). Commits: `1f3a77c` (fix, range, dist, port-notes, rig-test-plan) and the commit that adds
-this file. **Open: finding 3 awaits a user decision** (not implemented).
+this file. **Finding 3: postponed by the user (2026-09-27) to a separate later update** (not implemented).
 
 Reviewed: branch `multiversion`, commits `558f8ab` … `e067ffe` against the 26.2 original `a45f705`.
 Nothing was launched; every claim below is from `javap -p -c` on the Loom-mapped Minecraft jars of each
@@ -30,7 +30,7 @@ for a user decision.
 |---|---|---|---|---|
 | 1 | Medium | every node, **26.2 original too** | Failure containment (F33) left the pose stack unbalanced | **Fixed** |
 | 2 | High (test plan) | `docs/rig-test-plan.md` R6, R7 | Both tests assumed the local player's own hits reach its client — they never do | **Fixed in the plan** |
-| 3 | Medium | every node, **26.2 original design** | You never receive your own hits: in F5 you wear vanilla's random arrows | **Awaiting user decision** (not implemented) |
+| 3 | Medium | every node, **26.2 original design** | You never receive your own hits: in F5 you wear vanilla's random arrows | **Postponed by the user** (2026-09-27, separate later update) |
 | 4 | Low | 1.21 – 1.21.8 | G17 gate armed later than on 26.2 | Accepted, documented |
 | 5 | Low | 1.21 / 1.21.1 | Baby llama parts: slight arrow skew | Accepted, documented |
 | 6 | Low | every node, **26.2 original** | Client-only dummy entities share the entity-id space with server ids | Reported, not fixed |
@@ -72,7 +72,7 @@ A deterministic GUI-freeze test is impossible in the 26.2 design: the only previ
 entity with records are mount screens, and a ridden mount is always drawn in the world first
 (`LevelRenderer` skips culling for `hasIndirectPassenger`, javap 1.21.1 and 1.21.8).
 
-### 3. The hit player never receives its own stuck arrows (Medium; 26.2 original; awaiting user decision)
+### 3. The hit player never receives its own stuck arrows (Medium; 26.2 original; postponed by the user 2026-09-27)
 Same root as finding 2, seen as a player: in third person or in your inventory preview you wear
 vanilla's pseudo-random arrows, while everyone else sees yours at the real hit points (and F9 keeps
 vanilla's arrows on you because we have no record). HANDOFF's G17 story ("get shot, open the inventory")
@@ -338,5 +338,5 @@ Compared the `fabric.mod.json` of every dist jar of all three mods and the origi
   remaining inconsistency across the three mods (not touched here: other repo).
 
 ### Still open
-- Finding 3 — **awaiting user decision** (not implemented).
+- Finding 3 — **postponed by the user (2026-09-27)**: fix in a separate later update (not implemented).
 - Runtime: nothing here was launched; the rig plan (`docs/rig-test-plan.md`) is next.
