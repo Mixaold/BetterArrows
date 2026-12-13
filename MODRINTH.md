@@ -10,7 +10,7 @@
 | **Slug** | `better-arrows` |
 | **Summary** | Arrows stick exactly where they hit and stay on the limb they hit — and blocks answer back: ricochets off stone, arrows sliding on ice. |
 | **Type / Loader** | Mod / Fabric |
-| **Game versions** | 26.2 |
+| **Game versions** | 1.21–26.3 |
 | **Client side** | **Required** |
 | **Server side** | **Required** |
 | **License** | MIT |
@@ -62,7 +62,7 @@ there, and other players see them too.
 > Same version on both sides. Nothing crashes if they differ — the mod just quietly does nothing.
 > If a friend sees no arrows, they've got a different version.
 
-Fabric · Minecraft 26.2 · Fabric API · Cloth Config · Mod Menu (optional, for the settings button)
+Fabric · Minecraft 1.21–26.3 · Fabric API · Cloth Config · Mod Menu (optional, for the settings button)
 
 MIT — use it, fork it, put it in your modpack. Arrows on mobs at all were first done by
 [Arrow In The Knee](https://modrinth.com/mod/aitk), just not where you actually hit.
@@ -103,7 +103,7 @@ MIT — use it, fork it, put it in your modpack. Arrows on mobs at all were firs
 > Версия одна и та же с обеих сторон. Ничего не упадёт, если они разные, — мод просто молча ничего
 > не сделает. Если друг не видит стрел, у него другая версия.
 
-Fabric · Minecraft 26.2 · Fabric API · Cloth Config · Mod Menu (по желанию, ради кнопки настроек)
+Fabric · Minecraft 1.21–26.3 · Fabric API · Cloth Config · Mod Menu (по желанию, ради кнопки настроек)
 
 Лицензия MIT — пользуйтесь, форкайте, кладите в сборки. Стрелы на мобах вообще первым показал
 [Arrow In The Knee](https://modrinth.com/mod/aitk) — правда, куда попало.

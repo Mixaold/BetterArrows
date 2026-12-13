@@ -196,7 +196,29 @@ public abstract class AbstractArrowMixin {
 		// after the hit and a client may only resolve this much later (rejoin, re-entering render
 		// distance). Resolving an absolute point against a position the entity has since walked
 		// away from puts the arrow nowhere near the real wound.
-		Vec3 hitOffset = hitResult.getLocation()
+		//
+		// Vanilla's ProjectileUtil#getEntityHitResult clips against the target's hitbox inflated by
+		// up to 0.3 blocks (always 0.3 on 1.21-1.21.5; ramped 0..0.3 by tickCount from 1.21.6 on).
+		// On wide mobs whose mesh sits inset from the hitbox (iron golems especially), landing 0.3
+		// blocks in front of the hitbox plus ANCHOR_PULLBACK pushes the hit point >12 model pixels
+		// away from /body, exceeding MAX_RESOLVE_DIST_SQ. Projecting along the flight ray onto the
+		// uninflated bounding box first (falling back to the inflated clip for genuine margin-only
+		// grazes) keeps direct hits on the true hitbox across every Minecraft version, and also
+		// recovers the real hit point on 1.21-1.21.1 where vanilla ProjectileUtil discarded the clip
+		// point and returned new EntityHitResult(entity) (the target's feet).
+		//? if >=1.21.3 {
+		Vec3 rawHit = hitResult.getLocation();
+		Vec3 hitLocation = target.getBoundingBox()
+				.clip(rawHit, rawHit.add(direction))
+				.orElse(rawHit);
+		//? } else {
+		/*Vec3 start = self.position();
+		Vec3 end = start.add(self.getDeltaMovement());
+		Vec3 hitLocation = target.getBoundingBox().clip(start, end)
+				.or(() -> target.getBoundingBox().inflate(0.3).clip(start, end))
+				.orElse(hitResult.getLocation());
+		*///? }
+		Vec3 hitOffset = hitLocation
 				.subtract(direction.scale(BETTER_ARROWS$ANCHOR_PULLBACK))
 				.subtract(target.position());
 		if (!betterArrows$isFinite(hitOffset) || !betterArrows$isFinite(direction)) {
