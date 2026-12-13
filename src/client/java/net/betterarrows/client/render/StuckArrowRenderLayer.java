@@ -15,7 +15,7 @@ import net.minecraft.client.model.object.projectile.ArrowModel;
 //? } elif >=1.21.3 {
 /*import net.minecraft.client.model.ArrowModel;
 *///? }
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.resources.Identifier;
 //? }
 //? if >=1.21.10 {
@@ -60,7 +60,7 @@ import java.lang.ref.WeakReference;
  *       renderer, with a dummy arrow.</li>
  * </ul>
  */
-//? if >=26.2 {
+//? if >=26.1 {
 public class StuckArrowRenderLayer<S extends LivingEntityRenderState, M extends EntityModel<S>> extends RenderLayer<S, M> {
 	private static final Identifier ARROW_TEXTURE = TippableArrowRenderer.NORMAL_ARROW_LOCATION;
 
@@ -88,6 +88,16 @@ public class StuckArrowRenderLayer<S extends LivingEntityRenderState, M extends 
 			StuckArrowCore.render(poseStack, arrows, state.x, state.y, state.z, state.bodyRot, state.yRot,
 					((StuckArrowsAccess) state).betterArrows$getRenderPass(),
 					StuckArrowCore.singleRoot(getParentModel().root()),
+					//? if >=26.3 {
+					/*pose -> collector.submitModel(
+							arrowModel,
+							arrowRenderState,
+							pose,
+							ARROW_TEXTURE,
+							light,
+							OverlayTexture.NO_OVERLAY,
+							state.outlineColor)
+					*///? } else {
 					pose -> collector.submitModel(
 							arrowModel,
 							arrowRenderState,
@@ -96,7 +106,9 @@ public class StuckArrowRenderLayer<S extends LivingEntityRenderState, M extends 
 							light,
 							OverlayTexture.NO_OVERLAY,
 							state.outlineColor,
-							null));
+							null)
+					//? }
+			);
 		} catch (Exception e) {
 			StuckArrowCore.unwind(poseStack, base);
 			BetterArrowsMod.logOnce("Failed to render stuck arrows on " + state.getClass().getName(), e);

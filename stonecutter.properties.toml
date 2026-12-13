@@ -43,23 +43,14 @@ deps.fabric_api = "0.119.4+1.21.4"
 deps.cloth_config = "17.0.144"
 deps.modmenu = "13.0.4"
 
-# Node "1.21.5" is its own generation (crafter, bogged, copper stuff).
+# Node "1.21.5" covers Minecraft 1.21.5-1.21.8 (verified linkcheck 0 errors + zero //? if boundary diffs).
 ["1.21.5"]
-mod.mc_compat = "1.21.5"
-mod.jar_suffix = "1.21.5"
+mod.mc_compat = ">=1.21.5 <=1.21.8"
+mod.jar_suffix = "1.21.5-1.21.8"
 mod.java_version = "21"
 deps.fabric_api = "0.128.2+1.21.5"
 deps.cloth_config = "18.0.145"
 deps.modmenu = "14.0.2"
-
-# Node "1.21.8" covers Minecraft 1.21.6-1.21.8 (1.21.6 content drop, 1.21.7-1.21.8 hotfixes).
-["1.21.8"]
-mod.mc_compat = ">=1.21.6 <=1.21.8"
-mod.jar_suffix = "1.21.6-1.21.8"
-mod.java_version = "21"
-deps.fabric_api = "0.128.2+1.21.6"
-deps.cloth_config = "19.0.147"
-deps.modmenu = "15.0.2"
 
 # Node "1.21.10" covers Minecraft 1.21.9-1.21.10 (1.21.9 content drop, 1.21.10 hotfix).
 ["1.21.10"]
@@ -81,14 +72,21 @@ deps.fabric_api = "0.141.6+1.21.11"
 deps.cloth_config = "21.11.153"
 deps.modmenu = "17.0.0"
 
-# Node "26.2" - vcsVersion / active node. Unobfuscated, Java 25.
-# Fabric API 0.158.0+26.2 = what the original 26.2 release was built and shipped against, so the
-# declared floor (>=0.158.0) is as close to the original "*" as the playbook's >=floor rule allows.
-# "~26.2" is the original release's own range (kept for 26.2 parity, as in the other two mods).
-["26.2"]
-mod.mc_compat = "~26.2"
-mod.jar_suffix = "26.2"
+# Node "26.1.2" - vcsVersion / active node. Covers Minecraft 26.1-26.2 (verified linkcheck 0 errors
+# and zero //? if / mixin diffs across 26.1, 26.1.1, 26.1.2, and 26.2). Unobfuscated, Java 25.
+["26.1.2"]
+mod.mc_compat = ">=26.1 <=26.2"
+mod.jar_suffix = "26.1-26.2"
 mod.java_version = "25"
-deps.fabric_api = "0.158.0+26.2"
-deps.cloth_config = "26.2.155"
-deps.modmenu = "20.0.2"
+deps.fabric_api = "0.144.4+26.1"
+deps.cloth_config = "26.1.154"
+deps.modmenu = "18.0.2"
+
+# Node "26.3" - unobfuscated, Java 25. Separate due to submitModel, Entity.getInvulnerableTime(), and PoseStack.rotate().
+["26.3"]
+mod.mc_compat = "26.3"
+mod.jar_suffix = "26.3"
+mod.java_version = "25"
+deps.fabric_api = "0.160.5+26.3"
+deps.cloth_config = "26.3.161"
+deps.modmenu = "21.0.2"

@@ -7,7 +7,8 @@
 		"LevelRendererSubmitEntitiesMixin",
 		"LivingEntityRenderStateMixin",
 		"LivingEntityRendererExtractStateMixin",
-		"ModelPartAccessor"
+		"ModelPartAccessor",
+		"RadianteEntitySubmitMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

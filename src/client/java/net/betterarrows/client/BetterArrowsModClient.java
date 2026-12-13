@@ -7,7 +7,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-//? if >=26.2 {
+//? if >=26.1 {
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
 //? } else {
 /*import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
@@ -24,7 +24,7 @@ import net.minecraft.world.entity.LivingEntity;
 public class BetterArrowsModClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
-		//? if >=26.2 {
+		//? if >=26.1 {
 		LivingEntityRenderLayerRegistrationCallback.EVENT.register((entityType, entityRenderer, registrationHelper, context) ->
 				registerStuckArrowLayer(entityRenderer, registrationHelper, context));
 		//? } else {
@@ -67,7 +67,7 @@ public class BetterArrowsModClient implements ClientModInitializer {
 		BetterArrowsMod.LOGGER.info("Better Arrows client initialized");
 	}
 
-	//? if >=26.2 {
+	//? if >=26.1 {
 	// LivingEntityRenderer<?, ?, ?> arrives wildcard-captured; a generic helper method lets us
 	// recover a single consistent (S, M) pair to construct our layer against, via an unchecked
 	// cast - the same pattern needed anywhere a generic RenderLayer is attached across all mobs.

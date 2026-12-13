@@ -29,7 +29,14 @@ base.archivesName.set(modId)
 
 repositories {
     mavenCentral()
-    maven("https://maven.shedaniel.me/") { name = "Cloth Config" }
+    exclusiveContent {
+        forRepository {
+            maven("https://api.modrinth.com/maven") { name = "Modrinth" }
+        }
+        filter {
+            includeGroup("maven.modrinth")
+        }
+    }
     maven("https://maven.terraformersmc.com/releases/") { name = "Mod Menu" }
 }
 
@@ -52,7 +59,7 @@ dependencies {
     compileOnly("org.jspecify:jspecify:1.0.1")
 
     // Draws the settings screen. Required at runtime: without it there is no screen to open.
-    modImplementation("me.shedaniel.cloth:cloth-config-fabric:$clothConfig") {
+    modImplementation("maven.modrinth:cloth-config:$clothConfig+fabric") {
         exclude(group = "net.fabricmc.fabric-api")
     }
     // Only supplies the button that opens that screen, so it stays optional at runtime - the mod

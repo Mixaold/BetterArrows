@@ -339,7 +339,11 @@ public final class StuckArrowCore {
 		} else {
 			dirVec.set(1.0F, 0.0F, 0.0F);
 		}
+		//? if >=26.3 {
+		/*poseStack.rotate(new Quaternionf().rotationTo(1.0F, 0.0F, 0.0F, dirVec.x(), dirVec.y(), dirVec.z()));
+		*///? } else {
 		poseStack.mulPose(new Quaternionf().rotationTo(1.0F, 0.0F, 0.0F, dirVec.x(), dirVec.y(), dirVec.z()));
+		//? }
 
 		drawer.draw(poseStack);
 

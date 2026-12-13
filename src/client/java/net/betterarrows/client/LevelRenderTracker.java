@@ -46,6 +46,7 @@ public final class LevelRenderTracker {
 	 * error is permanent: the arrow hangs in the air beside the model instead of on it.
 	 */
 	private static Vec3 entitySubmitCameraPos = Vec3.ZERO;
+	private static Vec3 radianteCameraPos;
 
 	private LevelRenderTracker() {
 	}
@@ -58,7 +59,13 @@ public final class LevelRenderTracker {
 
 	/** The camera the pose stack is actually built around while entities are being submitted. */
 	public static Vec3 entitySubmitCameraPos() {
-		return entitySubmitCameraPos;
+		return radianteCameraPos != null ? radianteCameraPos : entitySubmitCameraPos;
+	}
+
+	public static Vec3 swapRadianteCameraPos(Vec3 pos) {
+		Vec3 previous = radianteCameraPos;
+		radianteCameraPos = pos;
+		return previous;
 	}
 	//? if <1.21.10 {
 	/*// Before 1.21.9 there is no frame render state: the camera position arrives as the three
@@ -96,7 +103,7 @@ public final class LevelRenderTracker {
 	}
 
 	public static boolean isRenderingLevel() {
-		return insideLevelEntitySubmit || !seenLevelEntitySubmit;
+		return radianteCameraPos != null || insideLevelEntitySubmit || !seenLevelEntitySubmit;
 	}
 
 	private static long passCounter;

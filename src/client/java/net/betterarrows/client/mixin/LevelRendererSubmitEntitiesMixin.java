@@ -9,7 +9,7 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 /*import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.Entity;
 *///? }
-//? if >=26.2 {
+//? if >=26.1 {
 import net.minecraft.client.renderer.state.level.LevelRenderState;
 //? } elif >=1.21.10 {
 /*import net.minecraft.client.renderer.state.LevelRenderState;

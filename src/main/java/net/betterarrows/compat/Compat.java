@@ -95,7 +95,7 @@ public final class Compat {
 	 * (6.3.3+72073ef09e) has {@code clientboundPlay()}/{@code serverboundPlay()} - unlike the
 	 * ResourceLocation/Identifier rename, this boundary sits at 26.2 alone, not at 1.21.11.
 	 */
-	//? if >=26.2 {
+	//? if >=26.1 {
 	public static PayloadTypeRegistry<RegistryFriendlyByteBuf> playS2C() {
 		return PayloadTypeRegistry.clientboundPlay();
 	}
@@ -134,4 +134,18 @@ public final class Compat {
 	//? } else {
 	/*public static final StreamCodec<io.netty.buffer.ByteBuf, Long> LONG = ByteBufCodecs.VAR_LONG;
 	*///? }
+
+	/**
+	 * Reads {@code Entity#invulnerableTime}. Mojang made the field private and exposed
+	 * {@code Entity#getInvulnerableTime()} starting in 26.3 (verified via {@code javap}).
+	 */
+	//? if >=26.3 {
+	/*public static int invulnerableTime(LivingEntity target) {
+		return target.getInvulnerableTime();
+	}
+	*///? } else {
+	public static int invulnerableTime(LivingEntity target) {
+		return target.invulnerableTime;
+	}
+	//? }
 }

@@ -131,7 +131,7 @@ public abstract class AbstractArrowMixin {
 		}
 		// invulnerableTime > 10 is exactly vanilla's own test for "still cooling down from the
 		// last hit"; anything else that refused the damage is none of our business.
-		if (living.invulnerableTime <= 10 || Compat.isBlocking(living)) {
+		if (Compat.invulnerableTime(living) <= 10 || Compat.isBlocking(living)) {
 			return false;
 		}
 		return true;
