@@ -284,8 +284,8 @@ public final class ClientArrowFallback {
 
 	private static Vec3 clampToBox(Vec3 point, AABB box) {
 		return new Vec3(
-				Mth.clamp(point.x, box.minX, box.maxX),
-				Mth.clamp(point.y, box.minY, box.maxY),
-				Mth.clamp(point.z, box.minZ, box.maxZ));
+				Math.clamp(point.x, box.minX, box.maxX),
+				Math.clamp(point.y, box.minY, box.maxY),
+				Math.clamp(point.z, box.minZ, box.maxZ));
 	}
 }

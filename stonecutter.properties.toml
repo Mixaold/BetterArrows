@@ -10,7 +10,7 @@ deps.fabric_loader = "0.19.3"
 # loom-back-compat: which Fabric Loom release drives BOTH the remap (obfuscated) and unobf
 # (unobfuscated) plugin variants. Both marker plugin ids are published from the same Loom
 # release, so one version number covers every node.
-loomx.loom_version = "1.17.21"
+loomx.loom_version = "1.20.2"
 
 # Node "1.21.1" covers Minecraft 1.21-1.21.1 (Cloth Config/Mod Menu both ship one build for this
 # range; 1.21.1 was a hotfix patch, no content/API change).
@@ -90,3 +90,12 @@ mod.java_version = "25"
 deps.fabric_api = "0.160.5+26.3"
 deps.cloth_config = "26.3.161"
 deps.modmenu = "21.0.2"
+
+# Node "26.4" - unobfuscated, Java 25.
+["26.4"]
+mod.mc_compat = "26.4"
+mod.jar_suffix = "26.4"
+mod.java_version = "25"
+deps.fabric_api = "0.169.4+26.4"
+deps.cloth_config = "26.4.173"
+deps.modmenu = "22.0.0-rc.1"

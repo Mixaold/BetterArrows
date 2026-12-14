@@ -16,8 +16,14 @@ import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 //? } else {
 /*import net.minecraft.world.entity.projectile.AbstractArrow;
 *///? }
+//? if >=26.4 {
+/*import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+*///? } else {
 import net.minecraft.world.level.block.SoundType;
-import net.minecraft.util.Mth;
+//? }
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -82,7 +88,11 @@ public abstract class AbstractArrowImpactMixin {
 	 * default. An angle factor of 0 means the arrow always buries itself.
 	 */
 	@Unique
+	//? if >=26.4 {
+	/*private static final Map<ResourceKey<BlockSoundSet>, float[]> BETTER_ARROWS$BOUNCE = betterArrows$buildBounceTable();
+	*///? } else {
 	private static final Map<SoundType, float[]> BETTER_ARROWS$BOUNCE = betterArrows$buildBounceTable();
+	//? }
 
 	@Unique
 	private static final float[] BETTER_ARROWS$DEFAULT_BOUNCE = { 0.5F, 0.5F };
@@ -93,6 +103,46 @@ public abstract class AbstractArrowImpactMixin {
 	@Unique
 	private static final int BETTER_ARROWS$ENERGY = 1;
 
+	//? if >=26.4 {
+	/*@Unique
+	private static Map<ResourceKey<BlockSoundSet>, float[]> betterArrows$buildBounceTable() {
+		Map<ResourceKey<BlockSoundSet>, float[]> map = new IdentityHashMap<>();
+		betterArrows$bounceGroup(map, 1.0F, 1.0F,
+				BlockSoundSets.STONE, BlockSoundSets.METAL, BlockSoundSets.GLASS, BlockSoundSets.ANVIL,
+				BlockSoundSets.NETHERITE_BLOCK, BlockSoundSets.ANCIENT_DEBRIS, BlockSoundSets.LODESTONE, BlockSoundSets.CHAIN,
+				BlockSoundSets.COPPER, BlockSoundSets.COPPER_BULB, BlockSoundSets.COPPER_GRATE, BlockSoundSets.LANTERN,
+				BlockSoundSets.AMETHYST_BLOCK, BlockSoundSets.AMETHYST_CLUSTER, BlockSoundSets.CALCITE, BlockSoundSets.TUFF,
+				BlockSoundSets.TUFF_BRICKS, BlockSoundSets.POLISHED_TUFF, BlockSoundSets.DEEPSLATE, BlockSoundSets.DEEPSLATE_BRICKS,
+				BlockSoundSets.DEEPSLATE_TILES, BlockSoundSets.POLISHED_DEEPSLATE, BlockSoundSets.BASALT, BlockSoundSets.NETHER_BRICKS,
+				BlockSoundSets.NETHERRACK, BlockSoundSets.BONE_BLOCK, BlockSoundSets.DRIPSTONE_BLOCK, BlockSoundSets.GILDED_BLACKSTONE,
+				BlockSoundSets.NETHER_ORE, BlockSoundSets.NETHER_GOLD_ORE, BlockSoundSets.VAULT,
+				BlockSoundSets.TRIAL_SPAWNER, BlockSoundSets.HEAVY_CORE, BlockSoundSets.IRON, BlockSoundSets.SPAWNER);
+		betterArrows$bounceGroup(map, 0.55F, 0.55F,
+				BlockSoundSets.WOOD, BlockSoundSets.BAMBOO_WOOD, BlockSoundSets.NETHER_WOOD, BlockSoundSets.CHERRY_WOOD,
+				BlockSoundSets.BAMBOO, BlockSoundSets.LADDER, BlockSoundSets.SCAFFOLDING, BlockSoundSets.STEM,
+				BlockSoundSets.HANGING_SIGN, BlockSoundSets.CHISELED_BOOKSHELF, BlockSoundSets.PACKED_MUD,
+				BlockSoundSets.MUD_BRICKS, BlockSoundSets.RESIN_BRICKS, BlockSoundSets.SHELF);
+		betterArrows$bounceGroup(map, 0.25F, 0.80F,
+				BlockSoundSets.SAND, BlockSoundSets.SUSPICIOUS_SAND, BlockSoundSets.GRAVEL, BlockSoundSets.SUSPICIOUS_GRAVEL,
+				BlockSoundSets.GRASS, BlockSoundSets.ROOTED_DIRT);
+		betterArrows$bounceGroup(map, 0.0F, 0.0F,
+				BlockSoundSets.SNOW, BlockSoundSets.POWDER_SNOW, BlockSoundSets.WOOL, BlockSoundSets.WET_GRASS,
+				BlockSoundSets.MUD, BlockSoundSets.MUDDY_MANGROVE_ROOTS, BlockSoundSets.SOUL_SAND,
+				BlockSoundSets.SOUL_SOIL, BlockSoundSets.SLIME_BLOCK, BlockSoundSets.HONEY_BLOCK, BlockSoundSets.SPONGE,
+				BlockSoundSets.WET_SPONGE, BlockSoundSets.COBWEB, BlockSoundSets.MOSS, BlockSoundSets.MOSS_CARPET);
+		return map;
+	}
+
+	@SafeVarargs
+	@Unique
+	private static void betterArrows$bounceGroup(
+			Map<ResourceKey<BlockSoundSet>, float[]> map, float angle, float energy, ResourceKey<BlockSoundSet>... types) {
+		float[] pair = { angle, energy };
+		for (ResourceKey<BlockSoundSet> type : types) {
+			map.put(type, pair);
+		}
+	}
+	*///? } else {
 	@Unique
 	private static Map<SoundType, float[]> betterArrows$buildBounceTable() {
 		Map<SoundType, float[]> map = new IdentityHashMap<>();
@@ -160,6 +210,7 @@ public abstract class AbstractArrowImpactMixin {
 			map.put(type, pair);
 		}
 	}
+	//? }
 
 	@Inject(method = "onHitBlock", at = @At("HEAD"), cancellable = true)
 	private void betterArrows$onImpact(BlockHitResult hitResult, CallbackInfo ci) {
@@ -214,8 +265,15 @@ public abstract class AbstractArrowImpactMixin {
 			this.betterArrows$impactSoundVolume = 0.0F;
 			return;
 		}
+		//? if >=26.4 {
+		/*state.getSounds(self.level()).stepSound().map(Holder::value).ifPresent(sound -> {
+			self.setSoundEvent(sound);
+			this.betterArrows$impactSoundVolume = config.volume;
+		});
+		*///? } else {
 		self.setSoundEvent(state.getSoundType().getStepSound());
 		this.betterArrows$impactSoundVolume = config.volume;
+		//? }
 	}
 
 	/**
@@ -398,7 +456,7 @@ public abstract class AbstractArrowImpactMixin {
 		// and an arrow left a ten-block run of ice still travelling fast enough to clear ten blocks
 		// of water and land on the far side. Raising it to the power of the ticks elapsed makes the
 		// loss what the setting says it is, whatever the contact cadence turns out to be.
-		int elapsed = Mth.clamp(self.tickCount - this.betterArrows$lastSlideTick, 1, 5);
+		int elapsed = Math.clamp(self.tickCount - this.betterArrows$lastSlideTick, 1, 5);
 		double kept = Math.pow(config.speedKept, elapsed);
 		Vec3 along = velocity.subtract(normal.scale(alongNormal * (1.0 - config.normalKept))).scale(kept);
 		if (along.length() < config.minSpeed) {
@@ -451,7 +509,13 @@ public abstract class AbstractArrowImpactMixin {
 
 		// What the arrow hit matters as much as how it hit: sand swallows an arrow that stone
 		// would throw straight back off.
+		//? if >=26.4 {
+		/*float[] bounce = state.getSounds()
+				.map(key -> BETTER_ARROWS$BOUNCE.getOrDefault(key, BETTER_ARROWS$DEFAULT_BOUNCE))
+				.orElse(BETTER_ARROWS$DEFAULT_BOUNCE);
+		*///? } else {
 		float[] bounce = BETTER_ARROWS$BOUNCE.getOrDefault(state.getSoundType(), BETTER_ARROWS$DEFAULT_BOUNCE);
+		//? }
 		if (bounce[BETTER_ARROWS$ANGLE] <= 0.0F) {
 			return false;
 		}
@@ -549,7 +613,12 @@ public abstract class AbstractArrowImpactMixin {
 		BetterArrowsConfig.SurfaceSounds soundConfig = BetterArrowsConfig.get().surfaceSounds;
 		if (soundConfig.enabled && !state.is(BetterArrowsMod.NO_IMPACT_SOUND)) {
 			// Higher and thinner than a landing: a skip off the surface, not a thud into it.
+			//? if >=26.4 {
+			/*state.getSounds(self.level()).stepSound().map(Holder::value)
+					.ifPresent(sound -> self.playSound(sound, soundConfig.volume * 0.8F, 1.5F));
+			*///? } else {
 			self.playSound(state.getSoundType().getStepSound(), soundConfig.volume * 0.8F, 1.5F);
+			//? }
 		}
 		if (self.level() instanceof ServerLevel level) {
 			betterArrows$spawnBlockParticles(level, state, hitResult, Math.min(intensity, 1.0F) * 0.5F);

@@ -10,7 +10,7 @@
 | **Slug** | `better-arrows` |
 | **Summary** | Arrows stick exactly where they hit and stay on the limb they hit — and blocks answer back: ricochets off stone, arrows sliding on ice. |
 | **Type / Loader** | Mod / Fabric |
-| **Game versions** | 1.21–26.3 |
+| **Game versions** | 1.21–26.4 |
 | **Client side** | **Optional** (Required for stuck-arrow rendering) |
 | **Server side** | **Optional** (Required for ricochets, ice sliding, exact server sync) |
 | **License** | MIT |
@@ -66,7 +66,7 @@ Works automatically in any setup — never kicks vanilla clients or unmodded ser
 * **Client only (Vanilla / Paper / any server without this mod):** stuck arrows on mobs and players + local block debris particles work client-side via automatic fallback. *Limitations without the server mod:* no ricochets, no ice sliding, no stick-through-i-frames, vanilla block hit sounds, minor drift possible at high ping, arrows stuck before you entered render distance aren't restored, and only you see them.
 * **Server only (vanilla clients):** vanilla clients can join freely and get ricochets, ice sliding, material sounds and block particles, with vanilla arrow rendering on bodies.
 
-Fabric · Minecraft 1.21–26.3 · Fabric API · Cloth Config · Mod Menu (optional, for the settings button)
+Fabric · Minecraft 1.21–26.4 · Fabric API · Cloth Config · Mod Menu (optional, for the settings button)
 
 MIT — use it, fork it, put it in your modpack. Arrows on mobs at all were first done by
 [Arrow In The Knee](https://modrinth.com/mod/aitk), just not where you actually hit.
@@ -111,7 +111,7 @@ MIT — use it, fork it, put it in your modpack. Arrows on mobs at all were firs
 * **Только клиент (ванильный / Paper / любой сервер без мода):** застрявшие стрелы на мобах и игроках и локальная крошка блоков работают автоматически на стороне клиента. *Ограничения без серверной части:* нет рикошетов, скольжения по льду и втыкания в кадры неуязвимости, звук блока ванильный, при высоком пинге возможно небольшое смещение, старые стрелы (всаженные до твоего прихода) не восстанавливаются, и визуал видишь только ты.
 * **Только сервер (ванильные клиенты):** заходят без проблем — работают рикошеты, скольжение по льду, звуки материалов и крошка блоков, а стрелы на теле остаются ванильными.
 
-Fabric · Minecraft 1.21–26.3 · Fabric API · Cloth Config · Mod Menu (по желанию, ради кнопки настроек)
+Fabric · Minecraft 1.21–26.4 · Fabric API · Cloth Config · Mod Menu (по желанию, ради кнопки настроек)
 
 Лицензия MIT — пользуйтесь, форкайте, кладите в сборки. Стрелы на мобах вообще первым показал
 [Arrow In The Knee](https://modrinth.com/mod/aitk) — правда, куда попало.
