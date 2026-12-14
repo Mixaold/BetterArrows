@@ -11,8 +11,8 @@
 | **Summary** | Arrows stick exactly where they hit and stay on the limb they hit — and blocks answer back: ricochets off stone, arrows sliding on ice. |
 | **Type / Loader** | Mod / Fabric |
 | **Game versions** | 1.21–26.3 |
-| **Client side** | **Required** |
-| **Server side** | **Required** |
+| **Client side** | **Optional** (Required for stuck-arrow rendering) |
+| **Server side** | **Optional** (Required for ricochets, ice sliding, exact server sync) |
 | **License** | MIT |
 | **Categories** | Game Mechanics, Mobs |
 
@@ -20,7 +20,7 @@
 
 **Ссылки в форме:** Source code — `https://github.com/Mixaold/BetterArrows`, Issue tracker — тот же адрес с `/issues`. Wiki и Discord — пусто. Donation — DonationAlerts через «Other».
 
-**Client и Server оба Required** потому, что сервер ловит точку попадания и решает рикошет, а клиент рисует. Тут, в отличие от Better Mob Particles, никого не выкинет: при разных версиях мод просто молча ничего не делает — id мода входит в имя сетевого канала.
+**Client и Server оба Optional:** мод умеет работать как в полном режиме (клиент + сервер), так и только на клиенте (на ванильном/Paper/чужом сервере — локальное отслеживание застрявших стрел и блок-частиц), и только на сервере (ванильные клиенты не кикаются, работают рикошеты/лёд/звуки/блок-частицы).
 
 **Скриншоты в галерею:** стрела в голове зомби, стрелы в двух разных по форме мобах, рикошет от камня, стрела, едущая по льду, экран настроек.
 
@@ -58,9 +58,13 @@ there, and other players see them too.
 
 **Settings: Mod Menu → Better Arrows.** Anything can be switched off on its own.
 
-> ### ⚠️ Install it on the client AND the server
-> Same version on both sides. Nothing crashes if they differ — the mod just quietly does nothing.
-> If a friend sees no arrows, they've got a different version.
+### Client vs Server
+
+Works automatically in any setup — never kicks vanilla clients or unmodded servers:
+
+* **Client + Server (or Singleplayer / LAN) — Full experience:** exact server-side hit points, persistence across reloads, synced for everyone, ricochets, ice sliding, material hit sounds, block debris, and sticking through invulnerability frames.
+* **Client only (Vanilla / Paper / any server without this mod):** stuck arrows on mobs and players + local block debris particles work client-side via automatic fallback. *Limitations without the server mod:* no ricochets, no ice sliding, no stick-through-i-frames, vanilla block hit sounds, minor drift possible at high ping, arrows stuck before you entered render distance aren't restored, and only you see them.
+* **Server only (vanilla clients):** vanilla clients can join freely and get ricochets, ice sliding, material sounds and block particles, with vanilla arrow rendering on bodies.
 
 Fabric · Minecraft 1.21–26.3 · Fabric API · Cloth Config · Mod Menu (optional, for the settings button)
 
@@ -99,9 +103,13 @@ MIT — use it, fork it, put it in your modpack. Arrows on mobs at all were firs
 
 **Настройки: Mod Menu → Better Arrows.** Что угодно можно выключить по отдельности.
 
-> ### ⚠️ Ставить и на клиент, и на сервер
-> Версия одна и та же с обеих сторон. Ничего не упадёт, если они разные, — мод просто молча ничего
-> не сделает. Если друг не видит стрел, у него другая версия.
+### Клиент и сервер — варианты установки
+
+Мод сам подстраивается под любую схему установки и никогда никого не кикает:
+
+* **Клиент + Сервер (или Одиночная игра / LAN) — полный режим:** точные серверные точки попадания, сохранение после перезахода, синхронизация для всех, рикошеты, скольжение по льду, звуки материалов, крошка блоков и втыкание в кадры неуязвимости.
+* **Только клиент (ванильный / Paper / любой сервер без мода):** застрявшие стрелы на мобах и игроках и локальная крошка блоков работают автоматически на стороне клиента. *Ограничения без серверной части:* нет рикошетов, скольжения по льду и втыкания в кадры неуязвимости, звук блока ванильный, при высоком пинге возможно небольшое смещение, старые стрелы (всаженные до твоего прихода) не восстанавливаются, и визуал видишь только ты.
+* **Только сервер (ванильные клиенты):** заходят без проблем — работают рикошеты, скольжение по льду, звуки материалов и крошка блоков, а стрелы на теле остаются ванильными.
 
 Fabric · Minecraft 1.21–26.3 · Fabric API · Cloth Config · Mod Menu (по желанию, ради кнопки настроек)
 

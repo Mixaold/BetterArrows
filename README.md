@@ -11,7 +11,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/loader-Fabric-dbd0b4?style=flat-square" alt="Fabric">
   <img src="https://img.shields.io/badge/minecraft-1.21%E2%80%9326.3-1f5a93?style=flat-square" alt="Minecraft 1.21–26.3">
-  <img src="https://img.shields.io/badge/side-client_%2B_server-0f2f52?style=flat-square" alt="Client and server">
+  <img src="https://img.shields.io/badge/side-client_or_both-0f2f52?style=flat-square" alt="Client-only or client and server">
   <img src="https://img.shields.io/badge/license-MIT-1f5a93?style=flat-square" alt="MIT">
 </p>
 
@@ -54,9 +54,23 @@ Needs [Fabric API](https://modrinth.com/mod/fabric-api) and
 [Cloth Config](https://modrinth.com/mod/cloth-config). [Mod Menu](https://modrinth.com/mod/modmenu)
 is optional — it just adds the settings button.
 
-Put the jar on **both the client and the server**, same version on both sides: the client draws the
-arrows, the server decides where they landed and whether they bounced. Nothing crashes if the versions
-differ — the mod just quietly does nothing. If a friend sees no arrows, they've got a different version.
+### Client vs Server
+
+The mod adapts automatically depending on where it is installed:
+
+- **Client + Server (or Singleplayer / LAN) — Full experience:** exact server-authoritative hit points
+  and bone anchoring on all players and mobs, persistence across reloads and reconnects, sync to all
+  players, block ricochets, ice sliding, material impact sounds, block crumble particles, and sticking
+  through invulnerability frames.
+- **Client only (Vanilla / Paper / Fabric server without the mod):** safe to join (never kicks).
+  Automatically switches to client-side fallback: stuck arrows on players and mobs are tracked and
+  pinned locally from flying arrow trajectories, and local block-crumble particles still spawn.
+  *Limitations without the server mod:* no ricochets, no ice sliding, no stick-through-i-frames,
+  vanilla block hit sounds, minor placement drift possible at high ping, arrows stuck *before* you
+  came into range cannot be reconstructed, and only you see the stuck arrows.
+- **Server only (vanilla clients without the mod):** safe to join (never kicks). Vanilla clients still
+  get server-side ricochets, ice sliding, material sounds and block particles, with vanilla arrow
+  rendering on bodies.
 
 ## Build
 
@@ -113,9 +127,23 @@ the real hit point.
 [Cloth Config](https://modrinth.com/mod/cloth-config). [Mod Menu](https://modrinth.com/mod/modmenu)
 по желанию — он только добавляет кнопку настроек.
 
-Ставить jar **и на клиент, и на сервер**, одной и той же версии: клиент рисует стрелы, сервер решает,
-куда они попали и отскочили ли. Если версии разные, ничего не упадёт — мод просто молча ничего не
-сделает. Если друг не видит стрел, у него другая версия.
+### Клиент и сервер — как работает в разных вариантах
+
+Мод сам подстраивается под то, где он установлен:
+
+- **Клиент + Сервер (или Одиночная игра / LAN) — полный режим:** точные серверные точки попадания и
+  привязка к костям на игроках и любых мобах, сохранение после перезахода, синхронизация для всех,
+  рикошеты от блоков, скольжение по льду, звуки материалов, крошка блоков и втыкание во время кадров
+  неуязвимости.
+- **Только клиент (ванильный / Paper / Fabric-сервер без мода):** заходит спокойно, не кикает.
+  Автоматически включается локальная адаптация: застрявшие стрелы на мобах и игроках отслеживаются и
+  крепятся на нужную часть тела по траектории летящей стрелы, плюс работают локальные частицы крошки
+  при попадании в блоки. *Ограничения без серверной части:* нет рикошетов, скольжения по льду и
+  втыкания в кадры неуязвимости (физику стрел решает сервер), звук попадания в блок остаётся ванильным,
+  при высоком пинге возможно лёгкое смещение стрелы, стрелы, всаженные *до* того как ты подошёл к мобу,
+  не восстанавливаются, и визуал видишь только ты.
+- **Только сервер (ванильные клиенты без мода):** заходят спокойно, не кикает. Работают серверные
+  рикошеты, скольжение по льду, звуки материалов и крошка блоков, но стрелы на теле остаются ванильными.
 
 ### Сборка
 

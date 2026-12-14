@@ -5,6 +5,7 @@ import net.betterarrows.client.render.StuckArrowRenderLayer;
 import net.betterarrows.network.ArrowStuckPayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 //? if >=26.1 {
@@ -20,6 +21,11 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 //? }
 import net.minecraft.world.entity.LivingEntity;
+//? if >=1.21.11 {
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+//? } else {
+/*import net.minecraft.world.entity.projectile.AbstractArrow;
+*///? }
 
 public class BetterArrowsModClient implements ClientModInitializer {
 	@Override
@@ -53,8 +59,14 @@ public class BetterArrowsModClient implements ClientModInitializer {
 		ClientEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
 			if (entity instanceof LivingEntity) {
 				StuckArrowClientCache.remove(entity.getId());
+				ClientArrowFallback.onLivingUnload(entity.getId());
+			} else if (entity instanceof AbstractArrow arrow) {
+				ClientArrowFallback.onArrowUnload(arrow);
 			}
 		});
+
+		ClientTickEvents.END_CLIENT_TICK.register(ClientArrowFallback::onClientTick);
+		BetterArrowsMod.clientBlockImpactHandler = ClientArrowFallback::onClientBlockImpact;
 
 		// A plain disconnect doesn't necessarily unload every entity individually (the whole
 		// ClientLevel can just be dropped at once), so without this, stale entries could survive
@@ -62,6 +74,7 @@ public class BetterArrowsModClient implements ClientModInitializer {
 		// "ghost" arrows on unrelated mobs that were never actually shot there.
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			StuckArrowClientCache.clear();
+			ClientArrowFallback.clear();
 		});
 
 		BetterArrowsMod.LOGGER.info("Better Arrows client initialized");

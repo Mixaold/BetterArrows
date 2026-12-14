@@ -2,6 +2,8 @@ package net.betterarrows.client;
 
 import net.betterarrows.BetterArrowsMod;
 import net.betterarrows.network.ArrowStuckPayload;
+import net.betterarrows.network.ServerPresencePayload;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -12,6 +14,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Client-side-only cache of stuck-arrow hit points, keyed by target entity id.
@@ -67,13 +70,15 @@ public final class StuckArrowClientCache {
 		public int resolveAttempts;
 		/** Guards against drawing this arrow more than once for the same extracted render state. */
 		public long lastRenderedPass = Long.MIN_VALUE;
+		public final boolean clientPredicted;
 		private final long arrivalNanos = System.nanoTime();
 
-		private Entry(long hitId, Vec3 hitOffset, Vec3 hitDirection, float hitBodyYaw) {
+		private Entry(long hitId, Vec3 hitOffset, Vec3 hitDirection, float hitBodyYaw, boolean clientPredicted) {
 			this.hitId = hitId;
 			this.hitOffset = hitOffset;
 			this.hitDirection = hitDirection;
 			this.hitBodyYaw = hitBodyYaw;
+			this.clientPredicted = clientPredicted;
 		}
 
 		public boolean isResolved() {
@@ -102,11 +107,28 @@ public final class StuckArrowClientCache {
 	}
 
 	private static final Map<Integer, Target> BY_TARGET = new HashMap<>();
+	private static final AtomicLong CLIENT_PREDICTED_IDS = new AtomicLong(-1L);
+	private static volatile boolean serverSyncedThisSession;
 
 	private StuckArrowClientCache() {
 	}
 
+	/**
+	 * Whether the currently connected server has Better Arrows installed. Returns {@code true}
+	 * immediately on singleplayer and on any multiplayer server running Better Arrows 1.1+ via
+	 * Fabric's automatic channel registration, or after the first server-synced arrow arrives on an
+	 * older 1.0 server.
+	 */
+	public static boolean hasServerMod() {
+		if (serverSyncedThisSession) {
+			return true;
+		}
+		Minecraft client = Minecraft.getInstance();
+		return client.getConnection() != null && ClientPlayNetworking.canSend(ServerPresencePayload.TYPE);
+	}
+
 	public static void onArrowStuck(ArrowStuckPayload payload) {
+		serverSyncedThisSession = true;
 		Minecraft client = Minecraft.getInstance();
 		if (client.level == null) {
 			return;
@@ -130,7 +152,40 @@ public final class StuckArrowClientCache {
 				return;
 			}
 		}
-		target.entries.add(new Entry(payload.hitId(), payload.hitOffset(), payload.hitDirection(), payload.hitBodyYaw()));
+		// If we joined an older 1.0 server (no presence channel) and client fallback predicted the
+		// very first hit before this packet arrived, replace the predicted entry instead of
+		// showing two arrows for one shot.
+		long now = System.nanoTime();
+		for (int i = target.entries.size() - 1; i >= 0; i--) {
+			Entry existing = target.entries.get(i);
+			if (existing.clientPredicted && (now - existing.arrivalNanos) < TRIM_GRACE_NANOS) {
+				target.entries.remove(i);
+				break;
+			}
+		}
+		target.entries.add(new Entry(payload.hitId(), payload.hitOffset(), payload.hitDirection(), payload.hitBodyYaw(), false));
+		trimOldest(target, BetterArrowsMod.MAX_STUCK_ARROWS);
+	}
+
+	/**
+	 * Records a locally estimated stuck-arrow hit when connected to a server without Better Arrows.
+	 */
+	public static void onClientPredictedArrowStuck(
+			int targetEntityId, Vec3 hitOffset, Vec3 hitDirection, float hitBodyYaw) {
+		Minecraft client = Minecraft.getInstance();
+		if (client.level == null) {
+			return;
+		}
+		if (!isFinite(hitOffset) || !isFinite(hitDirection) || !Float.isFinite(hitBodyYaw)) {
+			return;
+		}
+		Entity targetEntity = client.level.getEntity(targetEntityId);
+		if (!(targetEntity instanceof LivingEntity)) {
+			return;
+		}
+		Target target = BY_TARGET.computeIfAbsent(targetEntityId, id -> new Target());
+		long id = CLIENT_PREDICTED_IDS.getAndDecrement();
+		target.entries.add(new Entry(id, hitOffset, hitDirection, hitBodyYaw, true));
 		trimOldest(target, BetterArrowsMod.MAX_STUCK_ARROWS);
 	}
 
@@ -177,6 +232,7 @@ public final class StuckArrowClientCache {
 	 */
 	public static void clear() {
 		BY_TARGET.clear();
+		serverSyncedThisSession = false;
 	}
 
 	/**

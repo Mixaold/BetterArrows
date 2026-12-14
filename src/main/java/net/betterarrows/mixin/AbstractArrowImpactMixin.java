@@ -252,6 +252,15 @@ public abstract class AbstractArrowImpactMixin {
 	private void betterArrows$landingParticles(BlockHitResult hitResult, CallbackInfo ci) {
 		AbstractArrow self = (AbstractArrow) (Object) this;
 		if (!(self.level() instanceof ServerLevel level)) {
+			BetterArrowsMod.ClientBlockImpactHandler handler = BetterArrowsMod.clientBlockImpactHandler;
+			if (handler != null) {
+				try {
+					BlockState state = self.level().getBlockState(hitResult.getBlockPos());
+					handler.onClientBlockImpact(state, hitResult);
+				} catch (Exception e) {
+					BetterArrowsMod.logOnce("Failed to spawn client arrow impact particles", e);
+				}
+			}
 			return;
 		}
 		try {

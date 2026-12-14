@@ -3,6 +3,7 @@ package net.betterarrows;
 import net.betterarrows.compat.Compat;
 import net.betterarrows.config.BetterArrowsConfig;
 import net.betterarrows.network.ArrowStuckPayload;
+import net.betterarrows.network.ServerPresencePayload;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
@@ -12,6 +13,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -61,6 +64,18 @@ public class BetterArrowsMod implements ModInitializer {
 	public static final TagKey<Block> ARROWS_SLIDE_ON = TagKey.create(
 			Registries.BLOCK, Compat.id(MOD_ID, "arrows_slide_on"));
 
+	/**
+	 * Optional client-side hook invoked when an arrow hits a block on a client level. Registered
+	 * only by {@code BetterArrowsModClient} so common code never touches client-only classes on a
+	 * dedicated server.
+	 */
+	@FunctionalInterface
+	public interface ClientBlockImpactHandler {
+		void onClientBlockImpact(BlockState state, BlockHitResult hitResult);
+	}
+
+	public static volatile ClientBlockImpactHandler clientBlockImpactHandler;
+
 	private static final Set<String> LOGGED_ONCE = ConcurrentHashMap.newKeySet();
 
 	/**
@@ -79,6 +94,10 @@ public class BetterArrowsMod implements ModInitializer {
 		BetterArrowsConfig.load();
 
 		Compat.playS2C().register(ArrowStuckPayload.TYPE, ArrowStuckPayload.STREAM_CODEC);
+		Compat.playC2S().register(ServerPresencePayload.TYPE, ServerPresencePayload.STREAM_CODEC);
+		ServerPlayNetworking.registerGlobalReceiver(ServerPresencePayload.TYPE, (payload, context) -> {
+			// Presence-only channel: never sent, advertised automatically via minecraft:register.
+		});
 
 		EntityTrackingEvents.START_TRACKING.register((entity, player) -> {
 			if (!(entity instanceof LivingEntity target)) {

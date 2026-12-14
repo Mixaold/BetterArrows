@@ -99,9 +99,17 @@ public final class Compat {
 	public static PayloadTypeRegistry<RegistryFriendlyByteBuf> playS2C() {
 		return PayloadTypeRegistry.clientboundPlay();
 	}
+
+	public static PayloadTypeRegistry<RegistryFriendlyByteBuf> playC2S() {
+		return PayloadTypeRegistry.serverboundPlay();
+	}
 	//? } else {
 	/*public static PayloadTypeRegistry<RegistryFriendlyByteBuf> playS2C() {
 		return PayloadTypeRegistry.playS2C();
+	}
+
+	public static PayloadTypeRegistry<RegistryFriendlyByteBuf> playC2S() {
+		return PayloadTypeRegistry.playC2S();
 	}
 	*///? }
 
