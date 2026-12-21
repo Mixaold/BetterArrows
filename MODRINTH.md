@@ -18,7 +18,7 @@
 
 **Зависимости:** Fabric API — Required · Cloth Config — Required · Mod Menu — Optional
 
-**Ссылки в форме:** Source code — `https://github.com/Mixaold/BetterArrows`, Issue tracker — тот же адрес с `/issues`. Wiki и Discord — пусто. Donation — DonationAlerts через «Other».
+**Ссылки в форме:** Source code — `https://github.com/Mixaold/BetterArrows`, Issue tracker — тот же адрес с `/issues`. Wiki и Discord — пусто. Donation — Lava.top (`https://app.lava.top/en/mixaold1337?tabId=donate`) через «Other».
 
 **Client и Server оба Optional:** мод умеет работать как в полном режиме (клиент + сервер), так и только на клиенте (на ванильном/Paper/чужом сервере — локальное отслеживание застрявших стрел и блок-частиц), и только на сервере (ванильные клиенты не кикаются, работают рикошеты/лёд/звуки/блок-частицы).
 
