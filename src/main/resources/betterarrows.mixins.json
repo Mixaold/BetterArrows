@@ -1,7 +1,8 @@
 {
 	"required": true,
+	"minVersion": "0.8",
 	"package": "net.betterarrows.mixin",
-	"compatibilityLevel": "${compat_level}",
+	"compatibilityLevel": "${compat_level}"${refmap_entry},
 	"mixins": [
 		"AbstractArrowImpactMixin",
 		"AbstractArrowMixin",

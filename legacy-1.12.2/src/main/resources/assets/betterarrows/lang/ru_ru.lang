@@ -1,0 +1,17 @@
+betterarrows.config.title=Better Arrows
+betterarrows.config.stuckArrows=Стрелы торчат в точке попадания
+betterarrows.config.surfaceSounds=Звуки попадания по материалу
+betterarrows.config.surfaceSoundsVolume=Громкость удара (%)
+betterarrows.config.blockParticles=Осколки блоков
+betterarrows.config.blockParticlesCount=Количество осколков
+betterarrows.config.ricochet=Рикошет
+betterarrows.config.ricochetAngle=Макс. угол рикошета (град.)
+betterarrows.config.ricochetEnergy=Сохранение скорости (%)
+betterarrows.config.ricochetMaxBounces=Макс. отскоков
+betterarrows.config.iceSlide=Скольжение стрел по льду
+betterarrows.config.iceSlideAngle=Угол скольжения (град.)
+betterarrows.config.iceSlideKept=Сохранение скорости (%)
+betterarrows.config.iceSlideSettle=Прижатие ко льду (%)
+betterarrows.config.iceSlideMax=Макс. контактов скольжения
+betterarrows.config.iceBounce=Отскок от льда (%)
+betterarrows.config.debugLogging=Писать отладку в лог

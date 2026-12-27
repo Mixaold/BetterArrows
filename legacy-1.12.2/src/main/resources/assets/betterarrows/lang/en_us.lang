@@ -1,0 +1,17 @@
+betterarrows.config.title=Better Arrows
+betterarrows.config.stuckArrows=Arrows stick where they hit
+betterarrows.config.surfaceSounds=Material impact sounds
+betterarrows.config.surfaceSoundsVolume=Impact volume (%)
+betterarrows.config.blockParticles=Block debris
+betterarrows.config.blockParticlesCount=Debris amount
+betterarrows.config.ricochet=Ricochet
+betterarrows.config.ricochetAngle=Max glancing angle (deg)
+betterarrows.config.ricochetEnergy=Speed kept per bounce (%)
+betterarrows.config.ricochetMaxBounces=Max bounces
+betterarrows.config.iceSlide=Arrows slide on ice
+betterarrows.config.iceSlideAngle=Slide up to angle (deg)
+betterarrows.config.iceSlideKept=Speed kept per contact (%)
+betterarrows.config.iceSlideSettle=Settle onto ice (%)
+betterarrows.config.iceSlideMax=Most contacts per slide
+betterarrows.config.iceBounce=Speed kept bouncing off ice (%)
+betterarrows.config.debugLogging=Write debug info to log

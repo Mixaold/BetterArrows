@@ -36,10 +36,10 @@
 		"fabricloader": ">=${loader}",
 		"minecraft": "${minecraft}",
 		"java": "${java}",
-		"fabric-api": ">=${fabric_api_min}",
-		"cloth-config": "*"
+		"${fabric_api_id}": "${fabric_api_min}"
 	},
 	"suggests": {
+		"cloth-config": "*",
 		"modmenu": "*"
 	}
 }

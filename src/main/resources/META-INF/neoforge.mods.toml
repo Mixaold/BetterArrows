@@ -1,0 +1,33 @@
+modLoader="javafml"
+loaderVersion="${loader_range}"
+license="MIT"
+issueTrackerURL="https://github.com/Mixaold/BetterArrows/issues"
+
+[[mods]]
+modId="${id}"
+version="${version}"
+displayName="${name}"
+displayURL="https://github.com/Mixaold/BetterArrows"
+logoFile="assets/betterarrows/icon.png"
+authors="Mixaold"
+description='''Stuck arrows render exactly where they hit and follow the correct bone during animation, instead of vanilla's pseudo-random placement.'''
+
+[[mixins]]
+config="${id}.mixins.json"
+
+[[mixins]]
+config="${id}.client.mixins.json"
+${legacy_mixin_toml}
+[[dependencies.${id}]]
+    modId="neoforge"
+    type="required"
+    versionRange="${loader_dep_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${id}]]
+    modId="minecraft"
+    type="required"
+    versionRange="${minecraft}"
+    ordering="NONE"
+    side="BOTH"

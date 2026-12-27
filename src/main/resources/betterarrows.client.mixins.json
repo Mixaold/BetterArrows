@@ -1,0 +1,12 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "net.betterarrows.client.mixin",
+	"compatibilityLevel": "${compat_level}"${refmap_entry},
+	"client": [
+		${client_mixins}
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

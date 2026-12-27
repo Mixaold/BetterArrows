@@ -15,7 +15,7 @@
     { "id": "minecraft:chorus_flower", "required": false },
     { "id": "minecraft:big_dripleaf", "required": false },
     { "id": "minecraft:tnt", "required": false },
-    "#minecraft:candles",
-    "#minecraft:candle_cakes"
+    { "id": "#minecraft:candles", "required": false },
+    { "id": "#minecraft:candle_cakes", "required": false }
   ]
 }

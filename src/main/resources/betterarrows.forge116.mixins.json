@@ -1,0 +1,24 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "net.betterarrows.forge116.mixin",
+	"compatibilityLevel": "JAVA_8"${refmap_entry},
+	"mixins": [
+		"AbstractArrowImpact116Mixin",
+		"AbstractArrow116Mixin",
+		"LivingEntity116Mixin"
+	],
+	"client": [
+		"ArrowLayer116Mixin",
+		"LevelRenderer116Mixin",
+		"LivingRenderer116Mixin",
+		"ModelRenderer116Accessor",
+		"AgeableModel116Accessor",
+		"LlamaModel116Accessor",
+		"RabbitModel116Accessor",
+		"TurtleModel116Accessor"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

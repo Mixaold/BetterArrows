@@ -1,0 +1,9 @@
+{
+	"required": false,
+	"minVersion": "0.8",
+	"package": "net.betterarrows.client.legacymixin",
+	"compatibilityLevel": "${compat_level}"${refmap_entry},
+	"client": [
+		${legacy_mixins}
+	]
+}

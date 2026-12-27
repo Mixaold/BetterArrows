@@ -1,0 +1,50 @@
+plugins {
+    id 'java'
+    id 'com.gtnewhorizons.retrofuturagradle' version '2.0.10'
+}
+
+group = 'net.betterarrows'
+version = '1.2.0+1.12.2-forge'
+base.archivesName = 'betterarrows'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(8)
+    }
+}
+
+minecraft {
+    mcVersion = '1.12.2'
+    mcpMappingChannel = 'stable'
+    mcpMappingVersion = '39'
+    useDependencyAccessTransformers = false
+}
+
+repositories {
+    mavenCentral()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('processResources', ProcessResources) {
+    from('../src/main/resources/assets/betterarrows/icon.png') {
+        into 'assets/betterarrows'
+    }
+}
+
+jar {
+    from('../LICENSE') {
+        rename { "${it}_betterarrows" }
+    }
+}
+
+tasks.register('dist', Copy) {
+    dependsOn tasks.named('reobfJar')
+    from tasks.named('reobfJar')
+    into file('../dist')
+    rename { 'betterarrows-1.2.0+1.12.2-forge.jar' }
+}

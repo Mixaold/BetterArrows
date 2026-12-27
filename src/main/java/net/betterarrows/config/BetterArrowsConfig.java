@@ -3,7 +3,7 @@ package net.betterarrows.config;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import net.betterarrows.BetterArrowsMod;
-import net.fabricmc.loader.api.FabricLoader;
+import net.betterarrows.compat.Compat;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -53,6 +53,10 @@ public final class BetterArrowsConfig {
 
 	public static BetterArrowsConfig get() {
 		return instance;
+	}
+
+	public static void resetDefaults() {
+		instance = new BetterArrowsConfig();
 	}
 
 	/** The original feature: arrows drawn at their real hit point, following the animated bone. */
@@ -200,7 +204,7 @@ public final class BetterArrowsConfig {
 	 * customisation, not your game.
 	 */
 	public static void load() {
-		Path path = FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME);
+		Path path = Compat.configDir().resolve(FILE_NAME);
 		try {
 			if (Files.exists(path)) {
 				try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
@@ -222,7 +226,7 @@ public final class BetterArrowsConfig {
 	/** Writes the current values back out - used by the settings screen after an edit. */
 	public static void save() {
 		try {
-			save(FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME));
+			save(Compat.configDir().resolve(FILE_NAME));
 		} catch (Exception e) {
 			BetterArrowsMod.logOnce("Failed to save " + FILE_NAME, e);
 		}
