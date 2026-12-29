@@ -1,5 +1,7 @@
 # Port notes — Better Arrows, 1.21 … 1.21.11 + 26.2
 
+> Historical Fabric port. For current loader support and build targets, see the [README](../README.md) and [version matrix](../stonecutter.properties.toml).
+
 Stonecutter multiversion port from the single-version 26.2 codebase. Phase 1 (commits `558f8ab` …
 `6d5126c`) converted the build and ported the common/server code; phase 2 (this revision, commits
 `8f9d5b7` onward) reviewed phase 1 and ported the stuck-arrow rendering. This is the record required

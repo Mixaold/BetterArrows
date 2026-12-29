@@ -2,16 +2,15 @@
   <img src="media/banner.png" alt="Better Arrows — arrows stay where they hit" width="100%">
 </p>
 
+**[v1.2.0 · Download by Minecraft version / Скачать под свою версию](VERSIONS.md)** · [Install](#install) · [Установка](#установка) · [CurseForge](https://www.curseforge.com/minecraft/mc-mods/betterarrows)
+
 <p align="center">
-  <a href="https://modrinth.com/mod/betterarrows-mixaold"><img src="media/btn-modrinth.png" alt="Download on Modrinth" height="44"></a>
   <a href="https://github.com/Mixaold/BetterArrows/issues"><img src="media/btn-issues.png" alt="Report a bug" height="44"></a>
   <a href="https://app.lava.top/en/mixaold1337?tabId=donate"><img src="media/btn-donate.png" alt="Donate" height="44"></a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/loader-Fabric-dbd0b4?style=flat-square" alt="Fabric">
-  <img src="https://img.shields.io/badge/minecraft-1.21%E2%80%9326.4-1f5a93?style=flat-square" alt="Minecraft 1.21–26.4">
-  <img src="https://img.shields.io/badge/side-client_or_both-0f2f52?style=flat-square" alt="Client-only or client and server">
+  <img src="https://img.shields.io/badge/loader-Fabric%20%7C%20Quilt%20%7C%20Forge%20%7C%20NeoForge-dbd0b4?style=flat-square" alt="Fabric, Quilt, Forge, NeoForge">
   <img src="https://img.shields.io/badge/license-MIT-1f5a93?style=flat-square" alt="MIT">
 </p>
 
@@ -21,18 +20,16 @@
 
 ## About
 
-Arrows stay where they hit, stuck in whatever body part they went into — they swing with the arm,
-bend with the leg. Vanilla just counts how many arrows are in you and re-rolls a random spot on a
-random body part every single frame: you nail a zombie in the head, and the arrow turns up in its
-leg. And on mobs vanilla doesn't draw them at all.
+Shoot a skeleton in the arm and the arrow moves with that arm. Hit stone at a shallow angle and the arrow can bounce. On ice it slides, and in wool or snow it sticks.
 
-Works on players and on any mob, including mobs from other mods. Rejoin and the arrows are still
-there, and other players see them too.
+- **Client only** — you see arrows on players and mobs. Your game estimates where each one landed, so a laggy connection can shift the spot. Arrows that landed before you came into view may be missing.
+- **Server only** — ricochets, sliding on ice and block impact sounds work. Players without the mod see the usual Minecraft arrow graphics.
+- **Both sides or singleplayer** — you get both effects. The server remembers where arrows landed and shares that with players who have the mod.
 
-## Blocks react too
+With Mod Menu installed, open **Better Arrows** to switch individual effects on or off.
 
-What you shoot at matters too. The steeper the hit, the more speed stays in the block. Every material
-has its own hit sound and its own spray of debris.
+<details>
+<summary>Block types</summary>
 
 | What you shoot | What happens |
 |---|---|
@@ -43,69 +40,31 @@ has its own hit sound and its own spray of debris.
 | Ice | Doesn't bounce — slides along and slowly stops |
 | Leaves | Like vanilla: the arrow just stands in them |
 
-The angles on the banner are the default windows, measured from the surface: a ricochet is allowed up
-to 35° on stone, about 19° on wood and about 9° on sand; an arrow slides on ice up to 40°.
-
-Each part can be switched off on its own: **Mod Menu → Better Arrows**.
+</details>
 
 ## Install
 
-Needs [Fabric API](https://modrinth.com/mod/fabric-api) and
-[Cloth Config](https://modrinth.com/mod/cloth-config). [Mod Menu](https://modrinth.com/mod/modmenu)
-is optional — it just adds the settings button.
+[Download one JAR](VERSIONS.md) for your Minecraft version and loader. Put it in `mods`.
 
-### Client vs Server
+- **Fabric** (1.16.5+): install [Fabric API](https://modrinth.com/mod/fabric-api). **Quilt** (1.18.2+): use the Fabric JAR and a compatible API version.
+- **Forge** (including 1.12.2): use the Forge JAR. **NeoForge**: use the Forge JAR on 1.20.1 and the NeoForge JAR from 1.20.4.
 
-The mod adapts automatically depending on where it is installed:
-
-- **Client + Server (or Singleplayer / LAN) — Full experience:** exact server-authoritative hit points
-  and bone anchoring on all players and mobs, persistence across reloads and reconnects, sync to all
-  players, block ricochets, ice sliding, material impact sounds, block crumble particles, and sticking
-  through invulnerability frames.
-- **Client only (Vanilla / Paper / Fabric server without the mod):** safe to join (never kicks).
-  Automatically switches to client-side fallback: stuck arrows on players and mobs are tracked and
-  pinned locally from flying arrow trajectories, and local block-crumble particles still spawn.
-  *Limitations without the server mod:* no ricochets, no ice sliding, no stick-through-i-frames,
-  vanilla block hit sounds, minor placement drift possible at high ping, arrows stuck *before* you
-  came into range cannot be reconstructed, and only you see the stuck arrows.
-- **Server only (vanilla clients without the mod):** safe to join (never kicks). Vanilla clients still
-  get server-side ricochets, ice sliding, material sounds and block particles, with vanilla arrow
-  rendering on bodies.
-
-## Build
-
-```
-./gradlew build
-```
-
-The jar lands in `build/libs/` — the plain one, not `-sources`.
-
-## License
-
-[MIT](LICENSE). Mobs getting visible stuck arrows at all was first done by
-[Arrow In The Knee](https://modrinth.com/mod/aitk), with vanilla's random placement; this one tracks
-the real hit point.
+[Cloth Config](https://modrinth.com/mod/cloth-config) and [Mod Menu](https://modrinth.com/mod/modmenu) are optional. The mod includes a settings screen without Cloth Config.
 
 ---
 
-<p align="center"><a href="#about">English</a> · <b>Русский</b></p>
-
 ## Русский
 
-### О моде
+Попал скелету в руку — стрела останется в ней и будет двигаться вместе с рукой. От камня под острым углом стрела может отскочить, по льду проедет, а в шерсти или снегу застрянет.
 
-Стрела торчит там, куда воткнулась, и держится за ту часть тела, в которую вошла: рука дёрнулась —
-стрела с ней, нога согнулась — и стрела гнётся. А ваниль помнит только, сколько стрел в цели, и
-каждый кадр заново кидает кубик: случайное место на случайной части тела. Всадил зомби в голову —
-глядь, стрела в ноге. А на мобах ваниль их и вовсе не рисует.
+- **Только у тебя** — видны стрелы в игроках и мобах. Игра сама определяет место попадания, поэтому при большом пинге стрела может немного сместиться. Старые попадания за пределами видимости могут не отображаться.
+- **Только на сервере** — работают рикошеты, скольжение по льду и звуки попаданий по разным блокам. У игроков без мода стрелы на теле выглядят как обычно.
+- **У тебя и на сервере или в одиночной игре** — работают все эффекты. Сервер запоминает место попадания и передаёт его игрокам с модом.
 
-Работает на игроках и на любых мобах, хоть из других модов. Перезашёл — стрелы на месте, и другие
-игроки их тоже видят.
+Отдельные эффекты можно отключить через **Mod Menu → Better Arrows**.
 
-### Блоки тоже реагируют
-
-Важно и то, во что ты стреляешь. Чем прямее попал, тем сильнее стрела вязнет в блоке. У каждого
-материала свой звук удара и своя крошка.
+<details>
+<summary>Что происходит при попадании в разные блоки</summary>
 
 | По чему стреляешь | Что будет |
 |---|---|
@@ -116,45 +75,25 @@ the real hit point.
 | Лёд | Не отскакивает, а едет по льду и постепенно тормозит |
 | Листва | Как в обычной игре: стрела торчит в листьях |
 
-Углы на баннере — стандартные значения, отсчитываются от поверхности: рикошет от камня — до 35°, от
-дерева — примерно до 19°, от песка — примерно до 9°; по льду стрела едет при угле до 40°.
-
-Каждую часть можно выключить отдельно: **Mod Menu → Better Arrows**.
+</details>
 
 ### Установка
 
-Нужны [Fabric API](https://modrinth.com/mod/fabric-api) и
-[Cloth Config](https://modrinth.com/mod/cloth-config). [Mod Menu](https://modrinth.com/mod/modmenu)
-по желанию — он только добавляет кнопку настроек.
+[Выбери один файл](VERSIONS.md) под свою версию Minecraft и загрузчик. Положи его в папку `mods`.
 
-### Клиент и сервер — как работает в разных вариантах
+- **Fabric** (с 1.16.5): нужен [Fabric API](https://modrinth.com/mod/fabric-api). **Quilt** (с 1.18.2): файл Fabric и совместимая версия API.
+- **Forge** (включая 1.12.2): файл Forge. **NeoForge**: на 1.20.1 берите файл Forge, с 1.20.4 — NeoForge.
 
-Мод сам подстраивается под то, где он установлен:
+[Cloth Config](https://modrinth.com/mod/cloth-config) и [Mod Menu](https://modrinth.com/mod/modmenu) необязательны. Без Cloth Config работает встроенный экран настроек.
 
-- **Клиент + Сервер (или Одиночная игра / LAN) — полный режим:** точные серверные точки попадания и
-  привязка к костям на игроках и любых мобах, сохранение после перезахода, синхронизация для всех,
-  рикошеты от блоков, скольжение по льду, звуки материалов, крошка блоков и втыкание во время кадров
-  неуязвимости.
-- **Только клиент (ванильный / Paper / Fabric-сервер без мода):** заходит спокойно, не кикает.
-  Автоматически включается локальная адаптация: застрявшие стрелы на мобах и игроках отслеживаются и
-  крепятся на нужную часть тела по траектории летящей стрелы, плюс работают локальные частицы крошки
-  при попадании в блоки. *Ограничения без серверной части:* нет рикошетов, скольжения по льду и
-  втыкания в кадры неуязвимости (физику стрел решает сервер), звук попадания в блок остаётся ванильным,
-  при высоком пинге возможно лёгкое смещение стрелы, стрелы, всаженные *до* того как ты подошёл к мобу,
-  не восстанавливаются, и визуал видишь только ты.
-- **Только сервер (ванильные клиенты без мода):** заходят спокойно, не кикает. Работают серверные
-  рикошеты, скольжение по льду, звуки материалов и крошка блоков, но стрелы на теле остаются ванильными.
+---
 
-### Сборка
+## Build
 
-```
-./gradlew build
-```
+Example: `./gradlew :26.4-fabric:dist` copies the release JAR to `dist/`. See [targets](settings.gradle.kts) and [version ranges](stonecutter.properties.toml). Forge 1.12.2 has its own [build](legacy-1.12.2/build.gradle).
 
-Готовый jar появится в `build/libs/` — обычный, не `-sources`.
+Inspired by [Arrow In The Knee](https://modrinth.com/mod/aitk).
 
-### Лицензия
+[MIT](LICENSE)
 
-[MIT](LICENSE). Видимыми на мобах застрявшие стрелы первым сделал
-[Arrow In The Knee](https://modrinth.com/mod/aitk), со случайным расположением из ванили; этот
-отслеживает реальную точку попадания.
+All supported versions share `main`. [Forge 1.12.2](legacy-1.12.2/) builds separately. [Build targets](settings.gradle.kts) · [Version ranges](stonecutter.properties.toml)
